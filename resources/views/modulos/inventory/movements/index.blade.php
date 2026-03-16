@@ -56,7 +56,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-surface-50">
-                    <tr class="hover:bg-surface-50/50 transition-colors">
+                    <tr class="hover:bg-surface-50/50 transition-colors group">
                         <td class="px-5 py-3.5 text-surface-600">10/03/2026 14:30</td>
                         <td class="px-5 py-3.5">
                             <x-badge text="Entrada" color="success" />
@@ -73,15 +73,17 @@
                         <td class="px-5 py-3.5 text-surface-600">OC-2026-0156</td>
                         <td class="px-5 py-3.5 text-surface-600">Admin</td>
                         <td class="px-5 py-3.5 text-right">
-                            <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                            </button>
+                            <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-blue-500 transition-colors" title="Ver Detalles">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+                            </div>
                         </td>
                     </tr>
-                    <tr class="hover:bg-surface-50/50 transition-colors">
+                    <tr class="hover:bg-surface-50/50 transition-colors group">
                         <td class="px-5 py-3.5 text-surface-600">10/03/2026 11:15</td>
                         <td class="px-5 py-3.5">
                             <x-badge text="Salida" color="danger" />
@@ -98,15 +100,17 @@
                         <td class="px-5 py-3.5 text-surface-600">F001-0001245</td>
                         <td class="px-5 py-3.5 text-surface-600">Admin</td>
                         <td class="px-5 py-3.5 text-right">
-                            <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                            </button>
+                            <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-blue-500 transition-colors" title="Ver Detalles">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+                            </div>
                         </td>
                     </tr>
-                    <tr class="hover:bg-surface-50/50 transition-colors">
+                    <tr class="hover:bg-surface-50/50 transition-colors group">
                         <td class="px-5 py-3.5 text-surface-600">09/03/2026 16:45</td>
                         <td class="px-5 py-3.5">
                             <x-badge text="Ajuste" color="warning" />
@@ -123,15 +127,17 @@
                         <td class="px-5 py-3.5 text-surface-600">Inventario físico</td>
                         <td class="px-5 py-3.5 text-surface-600">Admin</td>
                         <td class="px-5 py-3.5 text-right">
-                            <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                            </button>
+                            <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-blue-500 transition-colors" title="Ver Detalles">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+                            </div>
                         </td>
                     </tr>
-                    <tr class="hover:bg-surface-50/50 transition-colors">
+                    <tr class="hover:bg-surface-50/50 transition-colors group">
                         <td class="px-5 py-3.5 text-surface-600">09/03/2026 10:00</td>
                         <td class="px-5 py-3.5">
                             <x-badge text="Transferencia" color="primary" />
@@ -148,15 +154,17 @@
                         <td class="px-5 py-3.5 text-surface-600">Almacén A → B</td>
                         <td class="px-5 py-3.5 text-surface-600">Admin</td>
                         <td class="px-5 py-3.5 text-right">
-                            <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                            </button>
+                            <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-blue-500 transition-colors" title="Ver Detalles">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+                            </div>
                         </td>
                     </tr>
-                    <tr class="hover:bg-surface-50/50 transition-colors">
+                    <tr class="hover:bg-surface-50/50 transition-colors group">
                         <td class="px-5 py-3.5 text-surface-600">08/03/2026 15:20</td>
                         <td class="px-5 py-3.5">
                             <x-badge text="Entrada" color="success" />
@@ -173,12 +181,14 @@
                         <td class="px-5 py-3.5 text-surface-600">OC-2026-0155</td>
                         <td class="px-5 py-3.5 text-surface-600">Admin</td>
                         <td class="px-5 py-3.5 text-right">
-                            <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                            </button>
+                            <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-blue-500 transition-colors" title="Ver Detalles">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 </tbody>

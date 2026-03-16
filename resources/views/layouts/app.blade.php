@@ -43,9 +43,9 @@
 
                 {{-- Sales (Ingresos) --}}
                 <x-sidebar-section label="Ventas" :open="true">
-                    <x-sidebar-item icon="document-duplicate" label="Cotizaciones" route="sales.quotes.index" />
+                    <x-sidebar-item icon="document-duplicate" label="Cotizaciones" route="sales.quotations.index" />
                     <x-sidebar-item icon="receipt" label="Comprobantes" route="sales.invoices.index" />
-                    <x-sidebar-item icon="banknotes" label="Pagos recibidos" route="sales.payments.index" />
+                    <x-sidebar-item icon="banknotes" label="Pagos recibidos" route="sales.received-payments.index" />
                     <x-sidebar-item icon="arrow-path" label="Facturas recurrentes" route="sales.recurring.index" />
                     <x-sidebar-item icon="arrow-up-tray" label="Notas de crédito" route="sales.credit-notes.index" />
                     <x-sidebar-item icon="truck" label="Guías de remisión" route="sales.dispatch-guides.index" />
@@ -55,8 +55,10 @@
 
                 {{-- Purchases (Gastos) --}}
                 <x-sidebar-section label="Compras" :open="true">
-                    <x-sidebar-item icon="shopping-cart" label="Facturas de compra" route="purchases.bills.index" />
-                    <x-sidebar-item icon="credit-card" label="Pagos a proveedores" route="purchases.payments.index" />
+                    <x-sidebar-item icon="shopping-cart" label="Facturas de compra"
+                        route="purchases.purchase-invoices.index" />
+                    <x-sidebar-item icon="credit-card" label="Pagos a proveedores"
+                        route="purchases.supplier-payments.index" />
                     <x-sidebar-item icon="arrow-path" label="Pagos recurrentes" route="purchases.recurring.index" />
                     <x-sidebar-item icon="arrow-up-tray" label="Notas de crédito"
                         route="purchases.credit-notes.index" />
@@ -70,9 +72,9 @@
                     <x-sidebar-item icon="cube" label="Productos" route="inventory.products.index" />
                     <x-sidebar-item icon="tag" label="Categorías" route="inventory.categories.index" />
                     <x-sidebar-item icon="building-storefront" label="Almacenes" route="inventory.warehouses.index" />
-                    <x-sidebar-item icon="arrows-right-left" label="Movimientos" route="inventory.movements.index" />
+                    <x-sidebar-item icon="arrows-right-left" label="Movimientos" route="inventory.stock.index" />
                     <x-sidebar-item icon="adjustments" label="Ajustes de inventario"
-                        route="inventory.adjustments.index" />
+                        route="inventory.inventory-adjustments.index" />
                     <x-sidebar-item icon="currency-dollar" label="Valor de inventario"
                         route="inventory.valuation.index" />
                 </x-sidebar-section>
@@ -80,17 +82,17 @@
                 {{-- Bancos y Caja --}}
                 <x-sidebar-section label="Bancos y Caja" :open="true">
                     <x-sidebar-item icon="building-library" label="Cuentas bancarias" route="finance.bank.index" />
-                    <x-sidebar-item icon="banknotes" label="Caja" route="finance.cash.index" />
+                    <x-sidebar-item icon="banknotes" label="Caja" route="finance.cash-boxes.index" />
                     <x-sidebar-item icon="arrow-right-left" label="Transferencias" route="finance.transfers.index" />
                     <x-sidebar-item icon="scale" label="Conciliación bancaria"
                         route="finance.reconciliation.index" />
                 </x-sidebar-section>
 
                 {{-- Reportes --}}
-                <x-sidebar-item icon="chart-bar" label="Reportes" route="reports.sales" />
+                <x-sidebar-item icon="chart-bar" label="Reportes" route="reports.sales.index" />
 
                 {{-- Configuración --}}
-                <x-sidebar-item icon="cog-6-tooth" label="Configuración" route="settings.general" />
+                <x-sidebar-item icon="cog-6-tooth" label="Configuración" route="settings.general.index" />
             </nav>
 
             {{-- Toggle sidebar --}}
@@ -135,9 +137,9 @@
             <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1" x-data="{ sidebarOpen: true }">
                 <x-sidebar-item icon="home" label="Inicio" route="dashboard" />
                 <x-sidebar-section label="Ventas" :open="true">
-                    <x-sidebar-item icon="document-duplicate" label="Cotizaciones" route="sales.quotes.index" />
+                    <x-sidebar-item icon="document-duplicate" label="Cotizaciones" route="sales.quotations.index" />
                     <x-sidebar-item icon="receipt" label="Comprobantes" route="sales.invoices.index" />
-                    <x-sidebar-item icon="banknotes" label="Pagos recibidos" route="sales.payments.index" />
+                    <x-sidebar-item icon="banknotes" label="Pagos recibidos" route="sales.received-payments.index" />
                     <x-sidebar-item icon="arrow-path" label="Facturas recurrentes" route="sales.recurring.index" />
                     <x-sidebar-item icon="arrow-up-tray" label="Notas de crédito" route="sales.credit-notes.index" />
                     <x-sidebar-item icon="truck" label="Guías de remisión" route="sales.dispatch-guides.index" />
@@ -146,9 +148,10 @@
                     <x-sidebar-item icon="shopping-bag" label="Notas de venta" route="sales.sales-notes.index" />
                 </x-sidebar-section>
                 <x-sidebar-section label="Compras" :open="true">
-                    <x-sidebar-item icon="shopping-cart" label="Facturas de compra" route="purchases.bills.index" />
+                    <x-sidebar-item icon="shopping-cart" label="Facturas de compra"
+                        route="purchases.purchase-invoices.index" />
                     <x-sidebar-item icon="credit-card" label="Pagos a proveedores"
-                        route="purchases.payments.index" />
+                        route="purchases.supplier-payments.index" />
                     <x-sidebar-item icon="arrow-path" label="Pagos recurrentes" route="purchases.recurring.index" />
                     <x-sidebar-item icon="arrow-up-tray" label="Notas de crédito"
                         route="purchases.credit-notes.index" />
@@ -159,21 +162,21 @@
                     <x-sidebar-item icon="tag" label="Categorías" route="inventory.categories.index" />
                     <x-sidebar-item icon="building-storefront" label="Almacenes"
                         route="inventory.warehouses.index" />
-                    <x-sidebar-item icon="arrows-right-left" label="Movimientos" route="inventory.movements.index" />
+                    <x-sidebar-item icon="arrows-right-left" label="Movimientos" route="inventory.stock.index" />
                     <x-sidebar-item icon="adjustments" label="Ajustes de inventario"
-                        route="inventory.adjustments.index" />
+                        route="inventory.inventory-adjustments.index" />
                     <x-sidebar-item icon="currency-dollar" label="Valor de inventario"
                         route="inventory.valuation.index" />
                 </x-sidebar-section>
                 <x-sidebar-section label="Bancos y Caja" :open="true">
                     <x-sidebar-item icon="building-library" label="Cuentas bancarias" route="finance.bank.index" />
-                    <x-sidebar-item icon="banknotes" label="Caja" route="finance.cash.index" />
+                    <x-sidebar-item icon="banknotes" label="Caja" route="finance.cash-boxes.index" />
                     <x-sidebar-item icon="arrow-right-left" label="Transferencias" route="finance.transfers.index" />
                     <x-sidebar-item icon="scale" label="Conciliación bancaria"
                         route="finance.reconciliation.index" />
                 </x-sidebar-section>
-                <x-sidebar-item icon="chart-bar" label="Reportes" route="reports.sales" />
-                <x-sidebar-item icon="cog-6-tooth" label="Configuración" route="settings.general" />
+                <x-sidebar-item icon="chart-bar" label="Reportes" route="reports.sales.index" />
+                <x-sidebar-item icon="cog-6-tooth" label="Configuración" route="settings.general.index" />
             </nav>
         </aside>
 
@@ -210,7 +213,7 @@
 
                 <div class="flex items-center gap-2">
                     {{-- Quick actions --}}
-                    <a href="{{ route('sales.quotes.create') }}"
+                    <a href="{{ route('sales.quotations.create') }}"
                         class="hidden md:flex items-center gap-2 px-3 py-2 bg-primary-500 text-white text-sm font-medium rounded-lg hover:bg-primary-600 transition-colors cursor-pointer shadow-sm shadow-primary-500/20"
                         id="btn-nueva-venta">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -301,27 +304,13 @@
                     </div>
                 @endif
 
-                {{-- Flash Messages --}}
+                {{-- Flash Notifications via Component --}}
                 @if (session('success'))
-                    <div class="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm flex items-center gap-2"
-                        id="alert-success">
-                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        {{ session('success') }}
-                    </div>
+                    <div x-data x-init="$nextTick(() => { $dispatch('notify', { message: '{{ session('success') }}', type: 'success' }) })"></div>
                 @endif
 
                 @if (session('error'))
-                    <div class="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center gap-2"
-                        id="alert-error">
-                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        {{ session('error') }}
-                    </div>
+                    <div x-data x-init="$nextTick(() => { $dispatch('notify', { message: '{{ session('error') }}', type: 'error' }) })"></div>
                 @endif
 
                 {{-- Main Content --}}
@@ -331,6 +320,32 @@
             </main>
         </div>
     </div>
+
+    {{-- Global Delete Modal --}}
+    <x-modal id="delete-confirm" title="Confirmar Eliminación" size="sm">
+        <div class="p-2 text-center">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-red-500 mx-auto flex items-center justify-center mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <h3 class="text-lg font-medium text-surface-800 mb-2">¿Estás seguro?</h3>
+            <p class="text-sm text-surface-500">Esta acción no se puede deshacer. Los datos serán eliminados
+                permanentemente.</p>
+        </div>
+        <x-slot:footer>
+            <div class="flex items-center justify-end gap-3 w-full">
+                <x-btn variant="outline" size="sm"
+                    @click="$dispatch('close-modal-delete-confirm')">Cancelar</x-btn>
+                <button @click="$dispatch('confirm-delete'); $dispatch('close-modal-delete-confirm')"
+                    class="px-4 py-2 bg-danger-500 text-white font-medium rounded-lg hover:bg-danger-600 text-sm focus:ring-2 focus:ring-danger-500/20">Sí,
+                    eliminar</button>
+            </div>
+        </x-slot:footer>
+    </x-modal>
+
+    <x-notification />
 
     @livewireScripts
     @stack('scripts')

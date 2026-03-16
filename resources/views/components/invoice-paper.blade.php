@@ -3,7 +3,7 @@
         'name' => 'EMPRESA DEMO',
         'ruc' => '20123456789',
         'address' => '',
-        'email' => ''
+        'email' => '',
     ],
     'documentType' => 'FACTURA',
     'documentNumber' => '0001',
@@ -54,22 +54,24 @@
                 </thead>
                 <tbody id="invoice-items" class="divide-y divide-surface-50">
                     @forelse($items as $item)
-                    <tr>
-                        <td class="py-2">
-                            <p class="text-surface-800">{{ $item['name'] ?? 'Producto' }}</p>
-                            <p class="text-xs text-surface-400">{{ $item['code'] ?? '' }}</p>
-                        </td>
-                        <td class="py-2 text-center">{{ $item['qty'] ?? 1 }}</td>
-                        <td class="py-2 text-right text-surface-600">S/ {{ number_format($item['price'] ?? 0, 2) }}</td>
-                        <td class="py-2 text-right text-surface-400">{{ $item['discount'] ?? 0 }}%</td>
-                        <td class="py-2 text-right font-medium text-surface-800">S/ {{ number_format(($item['qty'] ?? 1) * ($item['price'] ?? 0), 2) }}</td>
-                    </tr>
+                        <tr>
+                            <td class="py-2">
+                                <p class="text-surface-800">{{ $item['name'] ?? 'Producto' }}</p>
+                                <p class="text-xs text-surface-400">{{ $item['code'] ?? '' }}</p>
+                            </td>
+                            <td class="py-2 text-center">{{ $item['qty'] ?? 1 }}</td>
+                            <td class="py-2 text-right text-surface-600">S/ {{ number_format($item['price'] ?? 0, 2) }}
+                            </td>
+                            <td class="py-2 text-right text-surface-400">{{ $item['discount'] ?? 0 }}%</td>
+                            <td class="py-2 text-right font-medium text-surface-800">S/
+                                {{ number_format(($item['qty'] ?? 1) * ($item['price'] ?? 0), 2) }}</td>
+                        </tr>
                     @empty
-                    <tr>
-                        <td colspan="5" class="py-4 text-center text-surface-400 text-xs">
-                            Sin productos agregados
-                        </td>
-                    </tr>
+                        <tr>
+                            <td colspan="5" class="py-4 text-center text-surface-400 text-xs">
+                                Sin productos agregados
+                            </td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
@@ -82,11 +84,11 @@
                         <span>Subtotal</span>
                         <span>S/ {{ number_format($subtotal, 2) }}</span>
                     </div>
-                    @if($discount > 0)
-                    <div class="flex justify-between text-surface-500">
-                        <span>Descuento</span>
-                        <span>-S/ {{ number_format($discount, 2) }}</span>
-                    </div>
+                    @if ($discount > 0)
+                        <div class="flex justify-between text-surface-500">
+                            <span>Descuento</span>
+                            <span>-S/ {{ number_format($discount, 2) }}</span>
+                        </div>
                     @endif
                     <div class="flex justify-between text-surface-500">
                         <span>IGV (18%)</span>

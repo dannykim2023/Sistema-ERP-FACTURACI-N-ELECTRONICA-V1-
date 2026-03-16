@@ -18,7 +18,7 @@
             ['label' => 'Fecha'],
             ['label' => 'Usuario']
         ]">
-            <tr class="hover:bg-surface-50/50">
+            <tr class="hover:bg-surface-50/50 transition-colors group">
                 <td class="px-4 py-3.5 text-surface-800 font-medium">Cemento Sol 42.5kg</td>
                 <td class="px-4 py-3.5 text-surface-600">Almacén Principal</td>
                 <td class="px-4 py-3.5 text-surface-600">50</td>

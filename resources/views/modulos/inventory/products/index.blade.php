@@ -11,14 +11,6 @@
 @endsection
 
 @php
-$productos = collect([
-    (object)['id' => 1, 'type' => 'product', 'sku' => 'PROD-001', 'barcode' => '7891234567890', 'name' => 'Laptop Dell Inspiron 15', 'category' => 'Electrónicos', 'unit' => 'UND', 'stock' => 15, 'min_stock' => 5, 'price' => 2500.00, 'cost' => 1800.00, 'state' => 1],
-    (object)['id' => 2, 'type' => 'product', 'sku' => 'PROD-002', 'barcode' => '7891234567891', 'name' => 'Mouse Inalámbrico', 'category' => 'Electrónicos', 'unit' => 'UND', 'stock' => 45, 'min_stock' => 10, 'price' => 89.00, 'cost' => 45.00, 'state' => 1],
-    (object)['id' => 3, 'type' => 'product', 'sku' => 'PROD-003', 'barcode' => '7891234567892', 'name' => 'Teclado Mecánico', 'category' => 'Electrónicos', 'unit' => 'UND', 'stock' => 8, 'min_stock' => 10, 'price' => 350.00, 'cost' => 180.00, 'state' => 1],
-    (object)['id' => 4, 'type' => 'product', 'sku' => 'PROD-004', 'barcode' => '7891234567893', 'name' => 'Cable HDMI 2m', 'category' => 'Cables', 'unit' => 'UND', 'stock' => 120, 'min_stock' => 20, 'price' => 45.00, 'cost' => 20.00, 'state' => 1],
-    (object)['id' => 5, 'type' => 'service', 'sku' => 'SERV-001', 'barcode' => '', 'name' => 'Servicio de Instalación', 'category' => 'Servicios', 'unit' => 'UND', 'stock' => 0, 'min_stock' => 0, 'price' => 150.00, 'cost' => 50.00, 'state' => 1],
-    (object)['id' => 6, 'type' => 'service', 'sku' => 'SERV-002', 'barcode' => '', 'name' => 'Mantenimiento de Equipos', 'category' => 'Servicios', 'unit' => 'UND', 'stock' => 0, 'min_stock' => 0, 'price' => 200.00, 'cost' => 80.00, 'state' => 1],
-]);
 $categorias = ['Electrónicos', 'Cables', 'Accesorios', 'Repuestos', 'Servicios'];
 $unidades = ['UND', 'KG', 'LT', 'MT', 'CAJ', 'PAQ'];
 @endphp
@@ -58,37 +50,45 @@ $unidades = ['UND', 'KG', 'LT', 'MT', 'CAJ', 'PAQ'];
             ['label' => 'Stock', 'class' => 'text-right'],
             ['label' => 'P. Venta', 'class' => 'text-right'],
             ['label' => 'Estado'],
-            ['label' => '', 'class' => 'w-20']
+            ['label' => '', 'class' => 'w-24']
         ]">
-            @foreach($productos as $p)
-                <tr class="hover:bg-surface-50/50">
+            @foreach($products as $p)
+                <tr class="hover:bg-surface-50/50 transition-colors group">
                     <td class="px-4 py-3.5">
-                        @if($p->type === 'product')
-                            <x-badge text="Producto" color="primary" />
-                        @else
-                            <x-badge text="Servicio" color="warning" />
-                        @endif
+                        <x-badge :text="ucfirst($p->type ?? 'producto')" :color="($p->type ?? 'product') === 'product' ? 'primary' : 'warning'" />
                     </td>
                     <td class="px-4 py-3.5 font-mono text-sm text-surface-600">{{ $p->sku }}</td>
                     <td class="px-4 py-3.5">
                         <div>
                             <p class="font-medium text-surface-800">{{ $p->name }}</p>
-                            <p class="text-xs text-surface-400">{{ $p->barcode }}</p>
+                            @if($p->description)
+                                <p class="text-xs text-surface-400">{{ Str::limit($p->description, 40) }}</p>
+                            @endif
                         </div>
                     </td>
-                    <td class="px-4 py-3.5 text-surface-600">{{ $p->category }}</td>
-                    <td class="px-4 py-3.5 text-surface-600">{{ $p->unit }}</td>
+                    <td class="px-4 py-3.5 text-surface-600">{{ $p->category ?: '-' }}</td>
+                    <td class="px-4 py-3.5 text-surface-600">{{ $p->unit_type ?: '-' }}</td>
                     <td class="px-4 py-3.5 text-right">
-                        <span class="{{ $p->stock <= $p->min_stock ? 'text-danger-600 font-medium' : 'text-surface-800' }}">{{ $p->stock }}</span>
+                        <span class="{{ ($p->stock ?? 0) <= ($p->min_stock ?? 0) ? 'text-danger-600 font-bold' : 'text-surface-800' }}">
+                            {{ number_format($p->stock ?? 0, 0) }}
+                        </span>
                     </td>
-                    <td class="px-4 py-3.5 text-right text-surface-600">S/ {{ number_format($p->price, 2) }}</td>
+                    <td class="px-4 py-3.5 text-right text-surface-600 font-bold">S/ {{ number_format($p->sale_price, 2) }}</td>
                     <td class="px-4 py-3.5">
                         <x-badge text="Activo" color="success" />
                     </td>
                     <td class="px-4 py-3.5 text-right">
-                        <button class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-blue-500">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                        </button>
+                        <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button @click="$dispatch('open-modal-product', { product: {{ json_encode($p) }} })" class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-blue-500 transition-colors cursor-pointer" title="Editar">
+                                <x-icon name="pencil" class="w-4 h-4" />
+                            </button>
+                            <form action="{{ route('inventory.products.destroy', $p) }}" method="POST" onsubmit="return confirm('¿Seguro?')">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-red-500 transition-colors cursor-pointer" title="Eliminar">
+                                    <x-icon name="trash" class="w-4 h-4" />
+                                </button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
             @endforeach
@@ -113,11 +113,19 @@ $unidades = ['UND', 'KG', 'LT', 'MT', 'CAJ', 'PAQ'];
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <x-input x-model="form.sku" name="sku" label="Código SKU" placeholder="Código interno" />
-                    <template x-if="form.type === 'product'">
-                        <x-input x-model="form.barcode" name="barcode" label="Código de Barras" placeholder="Código de barras" />
-                    </template>
+                    <x-select x-model="form.unit_type" name="unit_type" label="Unidad de Medida">
+                        <option value="UND">Unidad</option>
+                        <option value="KG">Kilogramo</option>
+                        <option value="LT">Litro</option>
+                        <option value="MT">Metro</option>
+                        <option value="CAJ">Caja</option>
+                    </x-select>
                     <div class="md:col-span-2">
                         <x-input x-model="form.name" name="name" label="Nombre" placeholder="Nombre completo" />
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-surface-700 mb-2">Descripción</label>
+                        <textarea x-model="form.description" class="w-full rounded-lg border border-surface-200 text-sm px-4 py-2 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-400 outline-none" rows="2"></textarea>
                     </div>
                     <x-select x-model="form.category" name="category" label="Categoría">
                         <option value="">Seleccionar</option>
@@ -125,29 +133,16 @@ $unidades = ['UND', 'KG', 'LT', 'MT', 'CAJ', 'PAQ'];
                             <option value="{{ $c }}">{{ $c }}</option>
                         @endforeach
                     </x-select>
+                    <x-input x-model="form.min_stock" name="min_stock" label="Stock Mínimo" type="number" />
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 text-sm font-medium">
+                    <x-input x-model="form.purchase_price" name="purchase_price" label="Precio de Compra" type="number" step="0.01" />
+                    <x-input x-model="form.sale_price" name="sale_price" label="Precio de Venta" type="number" step="0.01" />
                     <template x-if="form.type === 'product'">
-                        <x-select x-model="form.unit" name="unit" label="Unidad de Medida">
-                            <option value="UND">Unidad</option>
-                            <option value="KG">Kilogramo</option>
-                            <option value="LT">Litro</option>
-                            <option value="MT">Metro</option>
-                            <option value="CAJ">Caja</option>
-                        </x-select>
+                        <x-input x-model="form.stock" name="stock" label="Stock Actual" type="number" />
                     </template>
                 </div>
-                <template x-if="form.type === 'product'">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                        <x-input x-model="form.cost" name="cost" label="Precio de Costo" type="number" step="0.01" placeholder="0.00" />
-                        <x-input x-model="form.price" name="price" label="Precio de Venta" type="number" step="0.01" placeholder="0.00" />
-                        <x-input x-model="form.stock" name="stock" label="Stock Inicial" type="number" placeholder="0" />
-                    </div>
-                </template>
-                <template x-if="form.type === 'service'">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                        <x-input x-model="form.cost" name="cost" label="Costo del Servicio" type="number" step="0.01" placeholder="0.00" />
-                        <x-input x-model="form.price" name="price" label="Precio de Venta" type="number" step="0.01" placeholder="0.00" />
-                    </div>
-                </template>
             </form>
         </div>
         <x-slot:footer>
@@ -159,10 +154,56 @@ $unidades = ['UND', 'KG', 'LT', 'MT', 'CAJ', 'PAQ'];
     <script>
     function productForm() {
         return {
-            form: { type: 'product', sku: '', barcode: '', name: '', category: '', unit: 'UND', cost: '', price: '', stock: '' },
-            submitForm() { 
-                console.log('Producto:', this.form); 
-                $dispatch('close-modal-product'); 
+            form: { 
+                id: null,
+                type: 'product', 
+                sku: '', 
+                name: '', 
+                description: '',
+                category: '', 
+                unit_type: 'UND', 
+                purchase_price: '', 
+                sale_price: '', 
+                stock: '', 
+                min_stock: '5' 
+            },
+            isEdit: false,
+            init() {
+                window.addEventListener('open-modal-product', (e) => {
+                    if (e.detail && e.detail.product) {
+                        this.form = { ...e.detail.product };
+                        this.isEdit = true;
+                    } else {
+                        this.form = { id: null, type: 'product', sku: '', name: '', description: '', category: '', unit_type: 'UND', purchase_price: '', sale_price: '', stock: '', min_stock: '5' };
+                        this.isEdit = false;
+                    }
+                });
+            },
+            async submitForm() {
+                const url = this.isEdit ? `/products/${this.form.id}` : '/products';
+                const method = this.isEdit ? 'PUT' : 'POST';
+                
+                try {
+                    const response = await fetch(url, {
+                        method: method,
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify(this.form)
+                    });
+
+                    if (response.ok) {
+                        window.location.reload();
+                    } else {
+                        const error = await response.json();
+                        alert('Error: ' + (error.message || 'No se pudo guardar'));
+                    }
+                } catch (e) {
+                    console.error(e);
+                    alert('Error técnico: ' + e.message);
+                }
             }
         }
     }

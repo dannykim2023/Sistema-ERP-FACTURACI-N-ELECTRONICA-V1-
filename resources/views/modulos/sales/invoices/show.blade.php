@@ -1,192 +1,139 @@
 @extends('layouts.app')
-
-@section('title', 'Comprobante ' . $invoice->number)
+@section('title', 'Comprobante ' . $invoice->series . '-' . $invoice->number)
 
 @section('page-header')
-    <x-page-header title="Comprobante {{ $invoice->documentSeries->series }}-{{ $invoice->number }}" description="{{ $invoice->documentSeries->document_type_label }}">
+    <x-page-header :title="'Comprobante ' . $invoice->series . '-' . $invoice->number" :description="'Detalles del comprobante electrónico'">
         <x-slot:actions>
-            <x-btn variant="outline" size="sm" icon="arrow-left" href="{{ route('sales.invoices.index') }}">Volver</x-btn>
-            <x-btn variant="outline" size="sm" icon="download">Descargar PDF</x-btn>
-            <x-btn variant="primary" size="sm" icon="paper-airplane">Enviar por Email</x-btn>
+            <x-btn variant="outline" size="sm" icon="arrow-uturn-left" href="{{ route('sales.invoices.index') }}">Volver</x-btn>
+            <x-btn variant="outline" size="sm" icon="arrow-down-tray" href="#">PDF</x-btn>
+            <x-btn variant="outline" size="sm" icon="paper-airplane" href="#">Enviar</x-btn>
+            <x-btn variant="danger" size="sm" icon="x-circle" href="#">Anular</x-btn>
         </x-slot:actions>
     </x-page-header>
 @endsection
 
 @section('content')
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {{-- Información Principal --}}
+        {{-- Detalle Principal --}}
         <div class="lg:col-span-2 space-y-6">
-            <x-card title="Datos del Comprobante">
-                <div class="grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                        <p class="text-surface-400 text-xs uppercase tracking-wide">Cliente</p>
-                        <p class="font-medium text-surface-800">{{ $invoice->client->name }}</p>
-                        <p class="text-surface-500">{{ $invoice->client->document_type }}: {{ $invoice->client->document_number }}</p>
+            <x-card>
+                <div class="flex justify-between items-start mb-8 pb-6 border-b border-surface-100">
+                    <div class="flex gap-4">
+                        <div class="w-16 h-16 bg-primary-600 rounded-xl flex items-center justify-center text-white font-bold text-2xl shadow-lg shadow-primary-500/20">AD</div>
+                        <div>
+                            <h2 class="font-bold text-surface-800 text-xl">AGENCIA DN</h2>
+                            <p class="text-sm text-surface-500">RUC: 10733588121</p>
+                            <p class="text-xs text-surface-400">Lima, Perú</p>
+                        </div>
                     </div>
-                    <div>
-                        <p class="text-surface-400 text-xs uppercase tracking-wide">Fecha de Emisión</p>
-                        <p class="font-medium text-surface-800">{{ $invoice->issue_date->format('d/m/Y') }}</p>
-                    </div>
-                    <div>
-                        <p class="text-surface-400 text-xs uppercase tracking-wide">Estado</p>
-                        @switch($invoice->status)
-                            @case('emitida')
-                                <x-badge text="Emitida" color="success" />
-                                @break
-                            @case('pagada')
-                                <x-badge text="Pagada" color="info" />
-                                @break
-                            @case('anulada')
-                                <x-badge text="Anulada" color="danger" />
-                                @break
-                        @endswitch
-                    </div>
-                    <div>
-                        <p class="text-surface-400 text-xs uppercase tracking-wide">Estado SUNAT</p>
-                        @switch($invoice->sunat_status)
-                            @case('pendiente')
-                                <x-badge text="Pendiente" color="warning" />
-                                @break
-                            @case('aceptada')
-                                <x-badge text="Aceptada" color="success" />
-                                @break
-                            @case('rechazada')
-                                <x-badge text="Rechazada" color="danger" />
-                                @break
-                        @endswitch
+                    <div class="text-right">
+                        <x-badge :text="ucfirst($invoice->status)" :color="[
+                            'pagada' => 'success',
+                            'pendiente' => 'warning',
+                            'parcial' => 'warning',
+                            'anulada' => 'danger',
+                        ][$invoice->status] ?? 'default'" class="mb-2" />
+                        <h1 class="text-2xl font-black text-surface-800 tracking-tight">{{ $invoice->series }}-{{ $invoice->number }}</h1>
+                        <p class="text-xs text-surface-400 font-medium uppercase">{{ $invoice->type }} ELECTRÓNICA</p>
                     </div>
                 </div>
-            </x-card>
 
-            <x-card title="Detalle de Productos" :padding="false">
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="border-b border-surface-100 bg-surface-50/50">
-                            <th class="text-left px-4 py-3 text-xs font-semibold text-surface-400 uppercase">#</th>
-                            <th class="text-left px-4 py-3 text-xs font-semibold text-surface-400 uppercase">Producto</th>
-                            <th class="text-center px-4 py-3 text-xs font-semibold text-surface-400 uppercase">Cant.</th>
-                            <th class="text-right px-4 py-3 text-xs font-semibold text-surface-400 uppercase">Precio</th>
-                            <th class="text-right px-4 py-3 text-xs font-semibold text-surface-400 uppercase">Subtotal</th>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
+                    <div class="col-span-2">
+                        <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-1">Cliente</p>
+                        <p class="font-bold text-surface-800 text-base">{{ $invoice->contact->name }}</p>
+                        <p class="text-sm text-surface-500">{{ $invoice->contact->document_type }}: {{ $invoice->contact->document_number }}</p>
+                        <p class="text-xs text-surface-400 italic mt-1">{{ $invoice->contact->address }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-1">Fecha Emisión</p>
+                        <p class="font-bold text-surface-800 text-sm">{{ $invoice->issue_date->format('d M, Y') }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-1">Moneda</p>
+                        <p class="font-bold text-surface-800 text-sm">Soles (PEN)</p>
+                    </div>
+                </div>
+
+                <x-table :headers="[
+                    ['label' => 'Item / Descripción'],
+                    ['label' => 'Cant.', 'class' => 'text-center'],
+                    ['label' => 'Prec. Unit', 'class' => 'text-right'],
+                    ['label' => 'Total', 'class' => 'text-right'],
+                ]">
+                    @foreach($invoice->items as $item)
+                        <tr>
+                            <td class="p-4">
+                                <p class="font-bold text-surface-800 text-sm">{{ $item->product->name }}</p>
+                                <p class="text-xs text-surface-400">SKU: {{ $item->product->sku }}</p>
+                            </td>
+                            <td class="p-4 text-center font-semibold text-surface-600 text-sm">{{ $item->quantity }}</td>
+                            <td class="p-4 text-right text-surface-600 text-sm">S/ {{ number_format($item->unit_price, 2) }}</td>
+                            <td class="p-4 text-right font-bold text-surface-800 text-sm">S/ {{ number_format($item->subtotal, 2) }}</td>
                         </tr>
-                    </thead>
-                    <tbody class="divide-y divide-surface-50">
-                        @foreach($invoice->items as $item)
-                            <tr>
-                                <td class="px-4 py-3 text-surface-400">{{ $loop->iteration }}</td>
-                                <td class="px-4 py-3">
-                                    <p class="font-medium text-surface-800">{{ $item->description }}</p>
-                                    @if($item->product)
-                                        <p class="text-xs text-surface-400">Código: {{ $item->product->code }}</p>
-                                    @endif
-                                </td>
-                                <td class="px-4 py-3 text-center">{{ $item->quantity }}</td>
-                                <td class="px-4 py-3 text-right">S/ {{ number_format($item->price, 2) }}</td>
-                                <td class="px-4 py-3 text-right font-medium">S/ {{ number_format($item->subtotal, 2) }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                    @endforeach
+                </x-table>
+
+                <div class="flex justify-end mt-6">
+                    <div class="w-full md:w-64 space-y-2">
+                        <div class="flex justify-between text-sm py-1 border-b border-surface-50">
+                            <span class="text-surface-500">Subtotal</span>
+                            <span class="text-surface-800 font-medium">S/ {{ number_format($invoice->total_amount - $invoice->total_igv, 2) }}</span>
+                        </div>
+                        <div class="flex justify-between text-sm py-1 border-b border-surface-50">
+                            <span class="text-surface-500">IGV (18%)</span>
+                            <span class="text-surface-800 font-medium">S/ {{ number_format($invoice->total_igv, 2) }}</span>
+                        </div>
+                        <div class="flex justify-between py-2 items-center bg-primary-50 px-3 rounded-lg mt-2 font-mono">
+                            <span class="font-bold text-primary-700">Total</span>
+                            <span class="text-2xl font-black text-primary-600 tracking-tighter">S/ {{ number_format($invoice->total_amount, 2) }}</span>
+                        </div>
+                    </div>
+                </div>
             </x-card>
 
             {{-- Pagos --}}
-            @if($invoice->payments->count() > 0)
-            <x-card title="Pagos Registrados" :padding="false">
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="border-b border-surface-100 bg-surface-50/50">
-                            <th class="text-left px-4 py-3 text-xs font-semibold text-surface-400 uppercase">Fecha</th>
-                            <th class="text-left px-4 py-3 text-xs font-semibold text-surface-400 uppercase">Método</th>
-                            <th class="text-left px-4 py-3 text-xs font-semibold text-surface-400 uppercase">Referencia</th>
-                            <th class="text-right px-4 py-3 text-xs font-semibold text-surface-400 uppercase">Monto</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-surface-50">
+            <x-card title="Pagos Registrados">
+                @if($invoice->payments->count() > 0)
+                    <x-table :headers="[['label' => 'Fecha'], ['label' => 'Método'], ['label' => 'Referencia'], ['label' => 'Monto', 'class' => 'text-right']]">
                         @foreach($invoice->payments as $payment)
                             <tr>
-                                <td class="px-4 py-3">{{ $payment->payment_date->format('d/m/Y') }}</td>
-                                <td class="px-4 py-3">{{ $payment->payment_method_label }}</td>
-                                <td class="px-4 py-3 text-surface-500">{{ $payment->reference ?? '-' }}</td>
-                                <td class="px-4 py-3 text-right font-medium text-green-600">S/ {{ number_format($payment->amount, 2) }}</td>
+                                <td class="p-3 text-sm">{{ $payment->created_at->format('d/m/Y') }}</td>
+                                <td class="p-3 text-sm capitalize">{{ $payment->payment_method }}</td>
+                                <td class="p-3 text-sm text-surface-500">{{ $payment->reference ?: '-' }}</td>
+                                <td class="p-3 text-right font-bold">S/ {{ number_format($payment->amount, 2) }}</td>
                             </tr>
                         @endforeach
-                    </tbody>
-                </table>
+                    </x-table>
+                @else
+                    <div class="text-center py-6">
+                        <p class="text-sm text-surface-400">No hay pagos registrados para este comprobante.</p>
+                        <x-btn variant="outline" size="sm" class="mt-4" icon="plus">Registrar Pago</x-btn>
+                    </div>
+                @endif
             </x-card>
-            @endif
         </div>
 
-        {{-- Resumen --}}
+        {{-- Sidebar Información / Estado --}}
         <div class="space-y-6">
-            <x-card title="Totales">
-                <div class="space-y-3">
-                    <div class="flex justify-between text-sm">
-                        <span class="text-surface-500">Subtotal</span>
-                        <span class="font-medium">S/ {{ number_format($invoice->subtotal, 2) }}</span>
+            <x-card title="Estado SUNAT">
+                <div class="flex items-center gap-4 p-4 bg-success-50 rounded-xl border border-success-100 mb-4">
+                    <div class="w-10 h-10 rounded-full bg-success-100 flex items-center justify-center text-success-600">
+                        <x-icon name="check-circle" class="w-6 h-6" />
                     </div>
-                    <div class="flex justify-between text-sm">
-                        <span class="text-surface-500">IGV (18%)</span>
-                        <span class="font-medium">S/ {{ number_format($invoice->tax, 2) }}</span>
+                    <div>
+                        <p class="text-sm font-bold text-success-800">Aceptada por SUNAT</p>
+                        <p class="text-xs text-success-600">El comprobante ha sido validado correctamente.</p>
                     </div>
-                    <div class="flex justify-between text-sm">
-                        <span class="text-surface-500">Descuento</span>
-                        <span class="font-medium">S/ 0.00</span>
-                    </div>
-                    <div class="border-t border-surface-200 pt-3">
-                        <div class="flex justify-between">
-                            <span class="font-bold text-surface-900">Total</span>
-                            <span class="text-xl font-bold text-primary-600">S/ {{ number_format($invoice->total, 2) }}</span>
-                        </div>
-                    </div>
-                    
-                    @if($invoice->payments->count() > 0)
-                    <div class="border-t border-surface-200 pt-3">
-                        <div class="flex justify-between text-sm">
-                            <span class="text-surface-500">Pagado</span>
-                            <span class="font-medium text-green-600">S/ {{ number_format($invoice->total_paid, 2) }}</span>
-                        </div>
-                        @if($invoice->pending_amount > 0)
-                        <div class="flex justify-between text-sm mt-1">
-                            <span class="text-surface-500">Pendiente</span>
-                            <span class="font-medium text-amber-600">S/ {{ number_format($invoice->pending_amount, 2) }}</span>
-                        </div>
-                        @endif
-                    </div>
-                    @endif
                 </div>
+                <x-btn variant="outline" size="sm" class="w-full" icon="arrow-path">Consultar Estado</x-btn>
             </x-card>
 
-            <x-card title="Acciones">
-                <div class="space-y-2">
-                    <button class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                        </svg>
-                        Descargar PDF
-                    </button>
-                    <button class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-surface-100 text-surface-700 rounded-lg hover:bg-surface-200 transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
-                        Enviar por Email
-                    </button>
-                    @if($invoice->status === 'emitida')
-                    <button class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        Registrar Pago
-                    </button>
-                    <form action="{{ route('sales.invoices.destroy', $invoice) }}" method="POST">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors" onclick="return confirm('¿Estás seguro de eliminar este comprobante?')">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                            </svg>
-                            Anular Comprobante
-                        </button>
-                    </form>
-                    @endif
+            <x-card title="Acciones Rápidas">
+                <div class="grid grid-cols-2 gap-2">
+                    <x-btn variant="outline" size="sm" class="justify-center" icon="printer">Imprimir</x-btn>
+                    <x-btn variant="outline" size="sm" class="justify-center" icon="paper-airplane">WhatsApp</x-btn>
+                    <x-btn variant="outline" size="sm" class="justify-center col-span-2" icon="document-duplicate">Generar NC</x-btn>
                 </div>
             </x-card>
         </div>

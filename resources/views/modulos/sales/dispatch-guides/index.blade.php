@@ -1,34 +1,111 @@
 @extends('layouts.app')
 @section('title', 'Guías de Remisión')
 @section('page-header')
-    <x-page-header title="Guías de Remisión" description="Gestiona guías de remisión electrónicas">
+    <x-page-header title="Guías de Remisión" description="Controla el traslado de mercaderías">
         <x-slot:actions>
+            <x-btn variant="outline" size="sm" icon="arrow-down-tray" href="#">Exportar</x-btn>
             <x-btn variant="primary" size="sm" icon="plus" href="{{ route('sales.dispatch-guides.create') }}">Nueva Guía</x-btn>
         </x-slot:actions>
     </x-page-header>
 @endsection
+
+
+
 @section('content')
-    <x-card :padding="false">
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+        <x-widget title="Total Guías" value="18" icon="truck" color="primary" />
+        <x-widget title="Aceptadas" value="12" icon="check-circle" color="success" />
+        <x-widget title="En Tránsito" value="3" icon="arrow-right-circle" color="info" />
+        <x-widget title="Anuladas" value="3" icon="x-circle" color="danger" />
+    </div>
+
+    <div x-data="{ deleteUrl: '' }" @confirm-delete.window="if(deleteUrl) { $refs.deleteForm.action = deleteUrl; $refs.deleteForm.submit(); }">
+        <form x-ref="deleteForm" method="POST" style="display: none;">
+            @csrf @method('DELETE')
+        </form>
+
+        <x-card :padding="false">
+        <div class="p-4 border-b border-surface-100">
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1 max-w-md">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" placeholder="Buscar por número o destinatario..." class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-surface-200 text-sm focus:ring-2 focus:ring-primary-500/20 focus:border-primary-400 outline-none">
+                </div>
+                <select class="rounded-lg border border-surface-200 text-sm px-3 py-2.5 bg-white cursor-pointer">
+                    <option value="">Todos los estados</option>
+                    <option>Aceptada</option>
+                    <option>En Tránsito</option>
+                    <option>Entregada</option>
+                    <option>Anulada</option>
+                </select>
+                <input type="date" class="rounded-lg border border-surface-200 px-3 py-2.5 text-sm">
+            </div>
+        </div>
+
         <x-table :headers="[
-            ['label' => 'Número'],
-            ['label' => 'Cliente'],
-            ['label' => 'Origen'],
-            ['label' => 'Destino'],
-            ['label' => 'Transportista'],
+            ['label' => 'N° Guía'],
+            ['label' => 'Comprobante'],
+            ['label' => 'Destinatario'],
             ['label' => 'Fecha'],
-            ['label' => '', 'class' => 'w-20']
+            ['label' => 'Motivo'],
+            ['label' => 'Destino'],
+            ['label' => 'Estado'],
+            ['label' => '', 'class' => 'w-28'],
         ]">
-            <tr class="hover:bg-surface-50/50">
-                <td class="px-4 py-3.5 font-medium text-surface-800">T001-000089</td>
-                <td class="px-4 py-3.5 text-surface-600">Comercial Andina S.A.C.</td>
-                <td class="px-4 py-3.5 text-surface-600">Av. Principal 123</td>
-                <td class="px-4 py-3.5 text-surface-600">Av. Las Flores 456</td>
-                <td class="px-4 py-3.5 text-surface-600">Transportes Lima S.A.C.</td>
-                <td class="px-4 py-3.5 text-surface-600">10/03/2026</td>
-                <td class="px-4 py-3.5 text-right">
-                    <button class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-primary-500"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg></button>
-                </td>
-            </tr>
+            @forelse($guides as $guide)
+                <tr class="hover:bg-surface-50/50 transition-colors group">
+                    <td class="px-4 py-3.5 font-semibold text-primary-600 text-sm">{{ $guide->series }}-{{ str_pad($guide->number, 8, '0', STR_PAD_LEFT) }}</td>
+                    <td class="px-4 py-3.5 text-surface-500 text-sm">
+                        @if($guide->invoice)
+                            {{ $guide->invoice->series }}-{{ str_pad($guide->invoice->number, 8, '0', STR_PAD_LEFT) }}
+                        @else
+                            -
+                        @endif
+                    </td>
+                    <td class="px-4 py-3.5 text-surface-700 text-sm">{{ $guide->contact->name }}</td>
+                    <td class="px-4 py-3.5 text-surface-500 text-sm">{{ $guide->issue_date->format('d/m/Y') }}</td>
+                    <td class="px-4 py-3.5 text-surface-600 text-sm">
+                        @php
+                            $reasons = [
+                                '01' => 'Venta', '02' => 'Compra', '04' => 'Traslado', '08' => 'Importación', '09' => 'Exportación', '13' => 'Otros'
+                            ];
+                        @endphp
+                        {{ $reasons[$guide->reason_code] ?? $guide->reason_code }}
+                    </td>
+                    <td class="px-4 py-3.5 text-surface-500 text-sm">
+                        <span class="inline-flex items-center gap-1">
+                            <x-icon name="map-pin" class="w-3.5 h-3.5 text-surface-400" />
+                            {{ $guide->destination_ubigeo ? $guide->destination_ubigeo . ' - ' : '' }}{{ Str::limit($guide->destination_address, 20) }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3.5">
+                        <x-badge 
+                            :text="ucfirst($guide->status)" 
+                            :variant="$guide->status === 'accepted' ? 'success' : ($guide->status === 'pending' ? 'warning' : 'danger')" 
+                        />
+                    </td>
+                    <td class="px-4 py-3.5">
+                        <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <a href="{{ route('sales.dispatch-guides.show', $guide) }}" class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-primary-500" title="Ver">
+                                <x-icon name="eye" class="w-4 h-4" />
+                            </a>
+                            <button type="button" 
+                                @click="deleteUrl = '{{ route('sales.dispatch-guides.destroy', $guide) }}'; $dispatch('open-modal-delete-confirm')" 
+                                class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-red-500" 
+                                title="Eliminar">
+                                <x-icon name="trash" class="w-4 h-4" />
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="8" class="px-4 py-8 text-center text-surface-400 text-sm">No se encontraron guías de remisión.</td>
+                </tr>
+            @endforelse
         </x-table>
+
+        <x-pagination :total="18" :from="1" :to="4" :currentPage="1" :lastPage="5" />
     </x-card>
+    </div>
 @endsection

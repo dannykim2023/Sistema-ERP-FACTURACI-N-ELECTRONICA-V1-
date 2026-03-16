@@ -19,14 +19,14 @@
             ['label' => 'Costo Unitario', 'class' => 'text-right'],
             ['label' => 'Valor Total', 'class' => 'text-right']
         ]">
-            <tr class="hover:bg-surface-50/50">
+            <tr class="hover:bg-surface-50/50 transition-colors group">
                 <td class="px-4 py-3.5 text-surface-800 font-medium">Cemento Sol 42.5kg</td>
                 <td class="px-4 py-3.5 text-surface-600">Cementos</td>
                 <td class="px-4 py-3.5 text-surface-800">142</td>
                 <td class="px-4 py-3.5 text-right text-surface-800">S/ 22.00</td>
                 <td class="px-4 py-3.5 text-right font-semibold text-surface-800">S/ 3,124.00</td>
             </tr>
-            <tr class="hover:bg-surface-50/50">
+            <tr class="hover:bg-surface-50/50 transition-colors group">
                 <td class="px-4 py-3.5 text-surface-800 font-medium">Fierro 1/2" x 9m</td>
                 <td class="px-4 py-3.5 text-surface-600">Fierros</td>
                 <td class="px-4 py-3.5 text-surface-800">89</td>
