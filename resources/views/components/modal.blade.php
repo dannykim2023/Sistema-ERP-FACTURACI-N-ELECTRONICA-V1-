@@ -29,7 +29,7 @@
         @click.stop>
         {{-- Header --}}
         <div class="flex items-center justify-between px-6 py-4 border-b border-surface-100">
-            <h2 class="text-lg font-semibold text-surface-800">{{ $title }}</h2>
+            <h2 class="text-lg font-semibold text-surface-800" x-text="modalTitle || '{{ $title }}'">{{ $title }}</h2>
             <button @click="show = false"
                 class="p-1.5 rounded-lg hover:bg-surface-100 transition-colors cursor-pointer">
                 <svg class="w-5 h-5 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

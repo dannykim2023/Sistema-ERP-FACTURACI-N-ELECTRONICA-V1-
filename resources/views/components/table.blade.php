@@ -1,9 +1,9 @@
 @props([
     'headers' => [],
-    'hover' => true,
+    'paginator' => null,
 ])
 
-<div {{ $attributes->merge(['class' => 'overflow-x-auto']) }}>
+<div class="border border-surface-100 rounded-b-xl overflow-hidden">
     <table class="w-full text-sm">
         <thead>
             <tr class="border-b border-surface-100 bg-surface-50/50">
@@ -18,4 +18,8 @@
             {{ $slot }}
         </tbody>
     </table>
+    
+    @if($paginator)
+        <x-pagination :paginator="$paginator" />
+    @endif
 </div>

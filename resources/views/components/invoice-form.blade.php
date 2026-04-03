@@ -33,6 +33,18 @@
 
     $showPayments = in_array($type, ['factura', 'boleta', 'notaventa']) && !in_array($mode, ['purchases']);
     $isPurchase = $mode === 'purchases';
+
+    if (empty($indexRoute)) {
+        if ($isPurchase) {
+            $indexRoute = '/purchases'; 
+        } else {
+            $indexRoute = match($type) {
+                'cotizacion' => route('sales.quotations.index', [], false),
+                'factura', 'boleta' => route('sales.invoices.index', [], false),
+                default => route('sales.invoices.index', [], false)
+            };
+        }
+    }
 @endphp
 
 @push('scripts')
@@ -53,7 +65,10 @@ function invoiceForm() {
         supplier: initial ? initial.contact : null,
         issueDate: initial ? (initial.date || initial.issue_date || '{{ date('Y-m-d') }}').split('T')[0] : '{{ date('Y-m-d') }}',
         dueDate: initial ? (initial.valid_until || initial.due_date || '').split('T')[0] : '{{ date('Y-m-d') }}',
-        documentNumber: (initial && initial.number) ? initial.number : '{{ $number ?: '0001' }}',
+        documentNumber: (() => {
+            let num = (initial && initial.number) ? initial.number : '{{ $number ?: '0001' }}';
+            return num.includes('-') ? num.split('-')[1] : num;
+        })(),
         paymentCondition: initial ? (initial.payment_condition || 'contado') : 'contado',
         selectedEntityId: initial ? initial.contact_id : '',
         items: (initial && Array.isArray(initial.items)) ? initial.items.map((i, idx) => ({
@@ -328,117 +343,85 @@ function invoiceForm() {
             }
         },
 
-        async submit() {
+        async submit(actionType = 'save') {
+           if (typeof actionType === 'object') actionType = 'save';
+           if (this.submitting) return;
+
             const contact = this.isPurchase ? this.supplier : this.client;
             if (!contact) {
                 alert('Debe seleccionar un ' + this.entityLabel);
                 return;
             }
 
-            this.submitting = true;
-            const data = {
-                type: this.documentType,
-                number: this.getSeriePrefix() + this.documentNumber,
-                contact_id: contact.id,
-                date: this.issueDate, 
-                issue_date: this.issueDate, 
-                valid_until: this.dueDate,
-                notes: this.notes,
-                // Totals
-                subtotal: this.subtotal,
-                total_igv: this.totalTax,
-                total_amount: this.total,
-                payments: this.payments,
-                // Recurrence Fields (if present)
-                frequency: this.frequency || null,
-                start_date: this.startDate || null,
-                items: this.items.filter(i => i.product_id || (i.name && i.unit_price > 0)).map(i => ({
-                    product_id: i.product_id,
-                    name: i.name,
-                    description: i.description,
-                    quantity: i.quantity,
-                    unit_price: i.unit_price
-                })),
-                ...(this.extraData || {})
-            };
-
-            if (data.items.length === 0) {
-                alert('Debe agregar al menos un item válido');
-                this.submitting = false;
+            if (this.items.length === 0 || !this.items.some(i => i.product_id || i.name)) {
+                alert('Debe añadir al menos un producto válido');
                 return;
             }
 
-            let url = '{{ $storeRoute ?: route("sales.invoices.store", [], false) }}';
-            let redirectUrl = '{{ $indexRoute ?: ($route ?: route("sales.invoices.index", [], false)) }}';
-            
-            // Si es cotización y no se pasaron rutas, usamos las de cotización
-            if (this.documentType === 'cotizacion' && !'{{ $storeRoute }}') {
-                url = '{{ route("sales.quotations.store", [], false) }}';
-                redirectUrl = '{{ route("sales.quotations.index", [], false) }}';
-            }
-
+            this.submitting = true;
             try {
-                const initial = @json($initialData ?? null); 
-                const formData = {
-                    ...data, 
-                    extraData: this.extraData,
-                    _token: '{{ csrf_token() }}',
+                const prefix = this.getSeriePrefix();
+                // Si es compra, el número viene tal cual. Si es venta, concatenamos el prefijo.
+                const fullNumber = this.isPurchase ? this.documentNumber : prefix + (this.documentNumber || '0001');
+
+                const data = {
+                    ...this.extraData,
+                    type: this.documentType,
+                    serie: this.isPurchase ? this.documentSerie : null,
+                    number: fullNumber,
+                    contact_id: contact.id,
+                    issue_date: this.issueDate,
+                    date: this.issueDate,
+                    due_date: this.dueDate || this.issueDate,
+                    valid_until: this.dueDate || this.issueDate,
+                    notes: this.notes,
+                    total_amount: this.total,
+                    action: actionType === 'create' ? 'save_and_create' : 'save_only',
+                    items: this.items.filter(i => i.product_id || (i.name && i.unit_price > 0)).map(i => ({
+                        product_id: i.product_id,
+                        name: i.name,
+                        description: i.description,
+                        quantity: i.quantity,
+                        unit_price: i.unit_price
+                    })),
+                    _token: '{{ csrf_token() }}'
                 };
-                
-                let method = 'POST';
+
+                let url = '{{ $storeRoute ?: route("sales.invoices.store", [], false) }}';
+                if (this.documentType === 'cotizacion' && !'{{ $storeRoute }}') {
+                    url = '{{ route("sales.quotations.store", [], false) }}';
+                }
+
                 if (initial && initial.id) {
-                    formData._method = 'PUT';
-                    url = '{{ $updateRoute }}' || '{{ $storeRoute }}' || '';
-                    if (url.includes(':id')) {
-                        url = url.replace(':id', initial.id);
-                    } else if (!url.endsWith(initial.id) && !url.includes('/' + initial.id)) {
-                        url = url.replace(/\/$/, '') + '/' + initial.id;
-                    }
-                    
-                    if (!url || url === 'null') {
-                        if (this.documentType === 'cotizacion') {
-                            url = '{{ route("sales.quotations.index", [], false) }}' + '/' + initial.id;
-                        } else {
-                            url = '{{ route("sales.invoices.index", [], false) }}' + '/' + initial.id;
-                        }
-                    }
-                    method = 'POST';
+                    data._method = 'PUT';
+                    url = '{{ $updateRoute }}' || (this.documentType === 'cotizacion' ? '{{ route("sales.quotations.index", [], false) }}' : '{{ route("sales.invoices.index", [], false) }}') + '/' + initial.id;
                 }
 
                 const response = await fetch(url, {
-                    method: method,
+                    method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
-                    body: JSON.stringify(formData)
+                    body: JSON.stringify(data)
                 });
 
+                const resData = await response.json();
+
                 if (response.ok) {
-                    const msg = initial && initial.id ? 'Actualizado correctamente' : 'Creado con éxito';
-                    
-                    // Disparar evento de notificación de forma segura
                     window.dispatchEvent(new CustomEvent('notify', { 
-                        detail: { message: msg, type: 'success' } 
+                        detail: { message: resData.message || 'Operación exitosa', type: 'success' } 
                     }));
-                    
                     setTimeout(() => {
-                        window.location.href = redirectUrl;
+                        window.location.href = resData.redirect || '{{ $indexRoute ?: route("sales.invoices.index", [], false) }}';
                     }, 800);
                 } else {
-                    let errorMessage = 'Error al guardar';
-                    try {
-                        const err = await response.json();
-                        errorMessage = err.message || errorMessage;
-                    } catch (e) {
-                         errorMessage = 'Error en el servidor (' + response.status + ')';
-                    }
-                    alert(errorMessage);
+                    throw new Error(resData.message || 'Error al guardar');
                 }
             } catch (e) {
                 console.error('Fetch error:', e);
-                alert('Error técnico: ' + e.message + '. Esto suele pasar si el servidor está apagado o hay un problema de red.');
+                alert(e.message || 'Error técnico al procesar la solicitud.');
             } finally {
                 this.submitting = false;
             }
@@ -504,8 +487,8 @@ function invoiceForm() {
                 <div class="text-right">
                     <p class="text-xs text-surface-500 uppercase mb-2" x-text="documentType.charAt(0).toUpperCase() + documentType.slice(1)"></p>
                     <div class="flex items-center justify-end gap-2">
-                        <span class="text-surface-400 font-medium" x-text="getSeriePrefix()"></span>
-                        <input type="text" x-model="documentNumber" class="w-48 text-right border-2 border-primary-300 rounded-lg px-3 py-2 text-xl font-bold text-primary-600 bg-primary-50 focus:outline-none">
+                        <span class="text-surface-400 font-medium" x-show="!isPurchase" x-text="getSeriePrefix()"></span>
+                        <input type="text" x-model="documentNumber" :readonly="!isPurchase" :class="{ 'cursor-not-allowed opacity-80': !isPurchase }" class="w-48 text-right border-2 border-primary-300 rounded-lg px-3 py-2 text-xl font-bold text-primary-600 bg-primary-50 focus:outline-none">
                     </div>
                 </div>
             </div>
@@ -721,28 +704,12 @@ function invoiceForm() {
     @endif
 
     {{-- Bloque 4: Acciones --}}
-    <div class="px-6 py-8 bg-surface-50/50 border-t border-surface-100 flex justify-end gap-3">
-        @if(isset($actions_custom))
-            {{ $actions_custom }}
-        @else
-            <a href="{{ $indexRoute ?: '#' }}" class="px-6 py-3 border border-surface-300 text-surface-600 font-medium rounded-lg hover:bg-surface-50 text-sm transition-colors">Cancelar</a>
-            <button class="px-6 py-3 border border-surface-300 text-surface-600 font-medium rounded-lg hover:bg-surface-50 text-sm transition-colors">Vista previa</button>
-            <button @click="submit()" class="px-8 py-3 bg-success-500 hover:bg-success-600 text-white font-medium rounded-lg text-sm flex items-center gap-2 shadow-lg shadow-success-500/20 transition-all" ::disabled="submitting">
-                <template x-if="!submitting">
-                    <div class="flex items-center gap-2">
-                        <x-icon name="check-circle" class="w-5 h-5" />
-                        <span>Guardar Comprobante</span>
-                    </div>
-                </template>
-                <template x-if="submitting">
-                    <div class="flex items-center gap-2">
-                        <x-icon name="arrow-path" class="w-5 h-5 animate-spin" />
-                        <span>Guardando...</span>
-                    </div>
-                </template>
-            </button>
-        @endisset
-    </div>
+    <x-form-actions 
+        :cancelUrl="$indexRoute ?: '#'" 
+        :submitLabel="isset($initialData->id) ? 'Actualizar Comprobante' : 'Guardar Comprobante'"
+        :saveAndCreate="!isset($initialData->id)"
+        submitAction="submit(actionType)"
+    />
 
     {{-- Modal (solo facturas/boletas) --}}
     @if($showPayments)

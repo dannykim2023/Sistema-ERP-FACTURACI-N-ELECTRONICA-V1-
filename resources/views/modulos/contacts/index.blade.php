@@ -10,23 +10,6 @@
 @endsection
 
 @php
-    $ubigeos = [
-        ['cod' => '150101', 'dep' => 'Lima', 'prov' => 'Lima', 'dist' => 'Lima'],
-        ['cod' => '150103', 'dep' => 'Lima', 'prov' => 'Lima', 'dist' => 'Ate'],
-        ['cod' => '150104', 'dep' => 'Lima', 'prov' => 'Lima', 'dist' => 'Barranco'],
-        ['cod' => '150118', 'dep' => 'Lima', 'prov' => 'Lima', 'dist' => 'Miraflores'],
-        ['cod' => '150130', 'dep' => 'Lima', 'prov' => 'Lima', 'dist' => 'San Isidro'],
-        ['cod' => '150132', 'dep' => 'Lima', 'prov' => 'Lima', 'dist' => 'San Juan de Lurigancho'],
-        ['cod' => '150140', 'dep' => 'Lima', 'prov' => 'Lima', 'dist' => 'Santiago de Surco'],
-        ['cod' => '140101', 'dep' => 'Arequipa', 'prov' => 'Arequipa', 'dist' => 'Arequipa'],
-        ['cod' => '120101', 'dep' => 'Cusco', 'prov' => 'Cusco', 'dist' => 'Cusco'],
-        ['cod' => '130101', 'dep' => 'La Libertad', 'prov' => 'Trujillo', 'dist' => 'Trujillo'],
-        ['cod' => '070101', 'dep' => 'Callao', 'prov' => 'Callao', 'dist' => 'Callao'],
-    ];
-
-    $clientes = $contacts->filter(fn($c) => $c->type === 'cliente');
-    $proveedores = $contacts->filter(fn($c) => $c->type === 'proveedor');
-
     function getBadgeColor($type)
     {
         return $type === 'cliente' ? 'primary' : 'info';
@@ -109,8 +92,8 @@
                     ['label' => 'Teléfono'],
                     ['label' => 'Email'],
                     ['label' => 'Estado'],
-                    ['label' => '', 'class' => 'w-28'],
-                ]">
+                    ['label' => 'Acciones', 'class' => 'w-28'],
+                ]" :paginator="$contacts">
                     @foreach ($contacts as $c)
                         <tr class="hover:bg-surface-50/50 transition-colors group">
                             <td class="px-4 py-3.5">
@@ -138,7 +121,7 @@
                             </td>
                             <td class="px-4 py-3.5">
                                 <div
-                                    class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    class="flex items-center justify-end gap-1 transition-opacity">
                                     <a href="{{ route('contacts.show', $c) }}"
                                         class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-primary-500"
                                         title="Ver">
@@ -171,8 +154,8 @@
                     ['label' => 'Vendedor'],
                     ['label' => 'Total Compras', 'class' => 'text-right'],
                     ['label' => 'Estado'],
-                    ['label' => '', 'class' => 'w-28'],
-                ]">
+                    ['label' => 'Acciones', 'class' => 'w-28'],
+                ]" :paginator="$clientes">
                     @foreach ($clientes as $c)
                         <tr class="hover:bg-surface-50/50 transition-colors group">
                             <td class="px-4 py-3.5">
@@ -199,7 +182,7 @@
                             <td class="px-4 py-3.5"><x-badge :text="$c->status ? 'Activo' : 'Inactivo'" :color="$c->status ? 'success' : 'danger'" /></td>
                             <td class="px-4 py-3.5">
                                 <div
-                                    class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    class="flex items-center justify-end gap-1 transition-opacity">
                                     <a href="{{ route('contacts.show', $c) }}"
                                         class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-primary-500"
                                         title="Ver"><x-icon name="eye" class="w-4 h-4" /></a>
@@ -227,8 +210,8 @@
                     ['label' => 'Contacto'],
                     ['label' => 'Condición SUNAT'],
                     ['label' => 'Estado'],
-                    ['label' => '', 'class' => 'w-28'],
-                ]">
+                    ['label' => 'Acciones', 'class' => 'w-28'],
+                ]" :paginator="$proveedores">
                     @foreach ($proveedores as $c)
                         <tr class="hover:bg-surface-50/50 transition-colors group">
                             <td class="px-4 py-3.5">
@@ -256,7 +239,7 @@
                             <td class="px-4 py-3.5"><x-badge :text="$c->status ? 'Activo' : 'Inactivo'" :color="$c->status ? 'success' : 'danger'" /></td>
                             <td class="px-4 py-3.5">
                                 <div
-                                    class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    class="flex items-center justify-end gap-1 transition-opacity">
                                     <button
                                         class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-primary-500"
                                         title="Ver"><x-icon name="eye" class="w-4 h-4" /></button>
@@ -511,12 +494,15 @@
                             console.error(e);
                         }
                     },
+                    loading: false,
                     async submitContact() {
+                        if (this.loading) return;
                         if (!this.form.document_type || !this.form.document_number || !this.form.name) {
                             alert('Completa los campos obligatorios.');
                             return;
                         }
 
+                        this.loading = true;
                         const isEdit = !!this.form.id;
                         const url = isEdit ? `/contacts/${this.form.id}` : '{{ route('contacts.store') }}';
                         const method = isEdit ? 'PUT' : 'POST';
@@ -569,6 +555,8 @@
                                     type: 'error'
                                 }
                             }));
+                        } finally {
+                            this.loading = false;
                         }
                     }
                 }
@@ -576,3 +564,4 @@
         </script>
     @endpush
 @endsection
+

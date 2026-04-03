@@ -9,9 +9,12 @@ class CashBox extends Model
 {
     protected $fillable = [
         'name',
+        'description',
         'status',
         'initial_amount',
         'current_balance',
+        'currency',
+        'state',
     ];
 
     public function payments(): MorphMany

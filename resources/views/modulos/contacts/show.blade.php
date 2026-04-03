@@ -155,13 +155,13 @@
                                         <x-icon name="cube" class="w-5 h-5 text-surface-400" />
                                     </div>
                                     <div>
-                                        <p class="text-sm font-bold text-surface-800">{{ $item->description }}</p>
-                                        <p class="text-xs text-surface-500">Cant: {{ $item->quantity }} • Precio: S/ {{ number_format($item->unit_price, 2) }}</p>
+                                        <p class="text-sm font-bold text-surface-800">{{ $item->name ?? $item->description }}</p>
+                                        <p class="text-xs text-surface-500">Cant: {{ number_format($item->quantity, 2) }} • Precio: S/ {{ number_format($item->unit_price, 2) }}</p>
                                     </div>
                                 </div>
                                 <div class="text-right">
-                                    <p class="text-sm font-bold text-surface-900">S/ {{ number_format($item->total ?? ($item->quantity * $item->unit_price), 2) }}</p>
-                                    <p class="text-[10px] text-surface-400 uppercase tracking-tighter">{{ ($item->invoice->issue_date ?? $item->purchaseInvoice->issue_date)->format('d M, Y') }}</p>
+                                    <p class="text-sm font-bold text-surface-900">S/ {{ number_format($item->subtotal ?? ($item->quantity * $item->unit_price), 2) }}</p>
+                                    <p class="text-[10px] text-surface-400 uppercase tracking-tighter">{{ ($inv->issue_date)->format('d M, Y') }}</p>
                                 </div>
                             </div>
                         @empty
@@ -191,7 +191,7 @@
                                 @endphp
                                 <tr class="hover:bg-surface-50 transition-colors group">
                                     <td class="px-4 py-3 text-sm text-surface-600">{{ $inv->issue_date->format('d/m/Y') }}</td>
-                                    <td class="px-4 py-3 text-sm font-bold text-surface-800">{{ $inv->series ?? 'N/A' }}-{{ $inv->number }}</td>
+                                    <td class="px-4 py-3 text-sm font-bold text-surface-800">{{ ($inv->series ?? $inv->serie ?? 'N/A') }}-{{ $inv->number }}</td>
                                     <td class="px-4 py-3 text-sm text-right font-medium text-surface-500">S/ {{ number_format($inv->total_amount, 2) }}</td>
                                     <td class="px-4 py-3 text-sm text-right font-bold {{ $due > 0 ? 'text-red-600' : 'text-success-600' }}">S/ {{ number_format($due, 2) }}</td>
                                     <td class="px-4 py-3 text-sm">
@@ -205,9 +205,12 @@
                                             @if($due > 0)
                                                 <x-btn variant="success" size="xs" icon="banknotes" @click="openPaymentModal({{ json_encode($inv) }}, {{ $due }})">Pagar</x-btn>
                                             @endif
-                                            @if($contact->type === 'cliente')
-                                                <x-btn variant="ghost" size="xs" icon="eye" href="{{ route('sales.invoices.show', $inv) }}"></x-btn>
-                                            @endif
+                                            @php
+                                                $showRoute = $contact->type === 'cliente' 
+                                                    ? route('sales.invoices.show', $inv) 
+                                                    : route('purchases.purchase-invoices.show', $inv);
+                                            @endphp
+                                            <x-btn variant="ghost" size="xs" icon="eye" href="{{ $showRoute }}"></x-btn>
                                         </div>
                                     </td>
                                 </tr>
@@ -235,7 +238,7 @@
                                 <tr class="hover:bg-surface-50 transition-colors">
                                     <td class="px-4 py-3 text-sm text-surface-600">{{ \Carbon\Carbon::parse($p->payment_date)->format('d/m/Y') }}</td>
                                     <td class="px-4 py-3 text-sm font-medium text-surface-800">
-                                        {{ $p->payable->series ?? 'N/A' }}-{{ $p->payable->number }}
+                                        {{ $p->payable->series ?? $p->payable->serie ?? 'N/A' }}-{{ $p->payable->number }}
                                     </td>
                                     <td class="px-4 py-3 text-sm text-surface-500 italic">{{ $p->payment_method }}</td>
                                     <td class="px-4 py-3 text-sm text-right font-bold text-success-600">S/ {{ number_format($p->amount, 2) }}</td>
@@ -351,24 +354,43 @@ function contactShow() {
             
             this.submitting = true;
             const sourceParts = this.paymentForm.source.split('-');
+            const isClient = '{{ $contact->type }}' === 'cliente';
+            
+            // Determinar URL y Payload según tipo de contacto
+            let url = isClient 
+                ? '{{ route('sales.received-payments.store', [], false) }}' 
+                : '{{ route('purchases.supplier-payments.store', [], false) }}';
+            
+            let payload = isClient ? {
+                contact_id: '{{ $contact->id }}',
+                amount: this.paymentForm.amount,
+                payment_date: this.paymentForm.date,
+                payment_method: this.paymentForm.method,
+                payable_id: this.paymentForm.invoiceId,
+                payable_type: 'App\\Models\\Invoice',
+                source_id: sourceParts[1],
+                source_type: sourceParts[0],
+                transaction_number: ''
+            } : {
+                contact_id: '{{ $contact->id }}',
+                amount: this.paymentForm.amount,
+                payment_date: this.paymentForm.date,
+                payment_method: this.paymentForm.method,
+                concept_type: 'factura',
+                invoice_id: this.paymentForm.invoiceId,
+                bank_account: sourceParts[1], // El controlador de compras busca este campo
+                reference: ''
+            };
             
             try {
-                const response = await fetch('{{ route('payments.store', [], false) }}', {
+                const response = await fetch(url, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}',
                         'Accept': 'application/json'
                     },
-                    body: JSON.stringify({
-                        amount: this.paymentForm.amount,
-                        payment_date: this.paymentForm.date,
-                        payment_method: this.paymentForm.method,
-                        payable_id: this.paymentForm.invoiceId,
-                        payable_type: '{{ $contact->type === 'cliente' ? 'App\\Models\\Invoice' : 'App\\Models\\PurchaseInvoice' }}',
-                        source_id: sourceParts[1],
-                        source_type: sourceParts[0]
-                    })
+                    body: JSON.stringify(payload)
                 });
 
                 if (response.ok) {

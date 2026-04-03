@@ -8,7 +8,19 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ReceivedPaymentController;
 use App\Http\Controllers\CreditNoteController;
+use App\Http\Controllers\ReconciliationController;
 use App\Http\Controllers\RecurringInvoiceController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SettingController;
+use App\Http\Controllers\BankAccountController;
+use App\Http\Controllers\TransferController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\WarehouseController;
+use App\Http\Controllers\CancellationController;
+use App\Http\Controllers\CashBoxController;
+use App\Http\Controllers\IncomeController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\InventoryMovementController;
 
 /* |-------------------------------------------------------------------------- | Web Routes |-------------------------------------------------------------------------- | | Your elegant, English-based URL structure pointing to internal modules. | Each route maps to its respective controller, which should return the  | corresponding view: modulos.{module}.{subfolder}.index | */
 
@@ -16,33 +28,30 @@ Route::get('/', function () {
     return redirect()->route('dashboard');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard.index');
-})->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
 // Inventory Module
 Route::group([], function () {
-        Route::get('categories', function () {
-            return view('modulos.inventory.categories.index');
-        }
-        )->name('inventory.categories.index');
-        Route::get('warehouses', function () {
-            return view('modulos.inventory.warehouses.index');
-        }
-        )->name('inventory.warehouses.index');
-        Route::get('stock', function () {
-            return view('modulos.inventory.movements.index');
-        }
-        )->name('inventory.stock.index');
-        Route::get('inventory-adjustments', function () {
-            return view('modulos.inventory.adjustments.index');
-        }
-        )->name('inventory.inventory-adjustments.index');
-        Route::get('valuation', function () {
-            return view('modulos.inventory.valuation.index');
-        }
-        )->name('inventory.valuation.index');
-    });
+    Route::get('categories', [CategoryController::class, 'index'])->name('inventory.categories.index');
+    Route::post('categories', [CategoryController::class, 'store'])->name('inventory.categories.store');
+    Route::put('categories/{category}', [CategoryController::class, 'update'])->name('inventory.categories.update');
+    Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('inventory.categories.destroy');
+
+    Route::get('warehouses', [WarehouseController::class, 'index'])->name('inventory.warehouses.index');
+    Route::post('warehouses', [WarehouseController::class, 'store'])->name('inventory.warehouses.store');
+    Route::put('warehouses/{warehouse}', [WarehouseController::class, 'update'])->name('inventory.warehouses.update');
+    Route::delete('warehouses/{warehouse}', [WarehouseController::class, 'destroy'])->name('inventory.warehouses.destroy');
+
+    Route::get('stock', [InventoryMovementController::class, 'index'])->name('inventory.stock.index');
+
+    Route::get('inventory-adjustments', [InventoryMovementController::class, 'adjustmentsIndex'])->name('inventory.inventory-adjustments.index');
+    Route::get('inventory-adjustments/create', [InventoryMovementController::class, 'createAdjustment'])->name('inventory.inventory-adjustments.create');
+    Route::post('inventory-adjustments', [InventoryMovementController::class, 'storeAdjustment'])->name('inventory.inventory-adjustments.store');
+
+    Route::get('valuation', function () {
+        return view('modulos.inventory.valuation.index');
+    })->name('inventory.valuation.index');
+});
 
 // Sales Module - Quotations
 Route::get('quotations', [QuotationController::class, 'index'])->name('sales.quotations.index');
@@ -110,10 +119,9 @@ Route::group([], function () {
     Route::get('dispatch-guides/{dispatchGuide}', [App\Http\Controllers\DispatchGuideController::class, 'show'])->name('sales.dispatch-guides.show');
     Route::delete('dispatch-guides/{dispatchGuide}', [App\Http\Controllers\DispatchGuideController::class, 'destroy'])->name('sales.dispatch-guides.destroy');
 
-    Route::get('cancellations', function () {
-            return view('modulos.sales.cancellations.index');
-        }
-        )->name('sales.cancellations.index');
+    Route::get('cancellations', [CancellationController::class, 'index'])->name('sales.cancellations.index');
+    Route::post('cancellations', [CancellationController::class, 'store'])->name('sales.cancellations.store');
+    Route::delete('cancellations/{cancellation}', [CancellationController::class, 'destroy'])->name('sales.cancellations.destroy');
 
     Route::get('sales-recurring', [RecurringInvoiceController::class, 'index'])->name('sales.recurring.index');
     Route::get('sales-recurring/create', [RecurringInvoiceController::class, 'create'])->name('sales.recurring.create');
@@ -131,43 +139,44 @@ Route::group([], function () {
 
 // Purchases Module
 Route::group([], function () {
-    Route::get('purchase-invoices', function () {
-            return view('modulos.purchases.bills.index');
-        }
-        )->name('purchases.purchase-invoices.index');
-        Route::get('purchase-invoices/create', function () {
-            return view('modulos.purchases.bills.create');
-        }
-        )->name('purchases.purchase-invoices.create');
+    Route::get('purchase-invoices', [App\Http\Controllers\PurchaseInvoiceController::class, 'index'])->name('purchases.purchase-invoices.index');
+    Route::get('purchase-invoices/create', [App\Http\Controllers\PurchaseInvoiceController::class, 'create'])->name('purchases.purchase-invoices.create');
+    Route::post('purchase-invoices', [App\Http\Controllers\PurchaseInvoiceController::class, 'store'])->name('purchases.purchase-invoices.store');
+    Route::get('purchase-invoices/{purchaseInvoice}', [App\Http\Controllers\PurchaseInvoiceController::class, 'show'])->name('purchases.purchase-invoices.show');
+    Route::get('purchase-invoices/{purchaseInvoice}/edit', [App\Http\Controllers\PurchaseInvoiceController::class, 'edit'])->name('purchases.purchase-invoices.edit');
+    Route::put('purchase-invoices/{purchaseInvoice}', [App\Http\Controllers\PurchaseInvoiceController::class, 'update'])->name('purchases.purchase-invoices.update');
+    Route::delete('purchase-invoices/{purchaseInvoice}', [App\Http\Controllers\PurchaseInvoiceController::class, 'destroy'])->name('purchases.purchase-invoices.destroy');
+    Route::get('api/purchase-invoices/pending', [App\Http\Controllers\PurchaseInvoiceController::class, 'pending'])->name('purchases.purchase-invoices.pending');
 
-        Route::get('orders', function () {
-            return view('modulos.purchases.orders.index');
-        }
-        )->name('purchases.orders.index');
+    Route::get('orders', [App\Http\Controllers\PurchaseOrderController::class, 'index'])->name('purchases.orders.index');
 
-        Route::get('supplier-payments', function () {
-            return view('modulos.purchases.payments.index');
-        }
-        )->name('purchases.supplier-payments.index');
+    Route::get('supplier-payments', [App\Http\Controllers\SupplierPaymentController::class, 'index'])->name('purchases.supplier-payments.index');
+    Route::post('supplier-payments', [App\Http\Controllers\SupplierPaymentController::class, 'store'])->name('purchases.supplier-payments.store');
+    Route::get('supplier-payments/{supplierPayment}', [App\Http\Controllers\SupplierPaymentController::class, 'show'])->name('purchases.supplier-payments.show');
+    Route::get('supplier-payments/{supplierPayment}/edit', [App\Http\Controllers\SupplierPaymentController::class, 'edit'])->name('purchases.supplier-payments.edit');
+    Route::put('supplier-payments/{supplierPayment}', [App\Http\Controllers\SupplierPaymentController::class, 'update'])->name('purchases.supplier-payments.update');
+    Route::delete('supplier-payments/{supplierPayment}', [App\Http\Controllers\SupplierPaymentController::class, 'destroy'])->name('purchases.supplier-payments.destroy');
+    Route::get('api/supplier-payments/invoices', [App\Http\Controllers\SupplierPaymentController::class, 'getInvoicesByContact'])->name('purchases.supplier-payments.invoices');
+    Route::get('api/supplier-payments/check-contact', [App\Http\Controllers\SupplierPaymentController::class, 'checkContactInvoices'])->name('purchases.supplier-payments.check-contact');
 
-        Route::get('register', function () {
-            return view('modulos.purchases.register.index');
-        }
-        )->name('purchases.register.index');
+    Route::get('register', function () {
+        return view('modulos.purchases.register.index');
+    }
+    )->name('purchases.register.index');
 
-        Route::get('purchase-credit-notes', function () {
-            return view('modulos.purchases.credit-notes.index');
-        }
-        )->name('purchases.credit-notes.index');
-        Route::get('purchase-credit-notes/create', function () {
-            return view('modulos.purchases.credit-notes.create');
-        }
-        )->name('purchases.credit-notes.create');
+        Route::get('purchase-credit-notes', [App\Http\Controllers\PurchaseCreditNoteController::class, 'index'])->name('purchases.credit-notes.index');
+        Route::get('purchase-credit-notes/create', [App\Http\Controllers\PurchaseCreditNoteController::class, 'create'])->name('purchases.credit-notes.create');
+        Route::post('purchase-credit-notes', [App\Http\Controllers\PurchaseCreditNoteController::class, 'store'])->name('purchases.credit-notes.store');
+        Route::get('purchase-credit-notes/{purchaseCreditNote}', [App\Http\Controllers\PurchaseCreditNoteController::class, 'show'])->name('purchases.credit-notes.show');
+        Route::delete('purchase-credit-notes/{purchaseCreditNote}', [App\Http\Controllers\PurchaseCreditNoteController::class, 'destroy'])->name('purchases.credit-notes.destroy');
 
-        Route::get('purchase-recurring', function () {
-            return view('modulos.purchases.recurring.index');
-        }
-        )->name('purchases.recurring.index');
+        Route::get('purchase-recurring', [App\Http\Controllers\RecurringPaymentController::class, 'index'])->name('purchases.recurring.index');
+        Route::post('purchase-recurring', [App\Http\Controllers\RecurringPaymentController::class, 'store'])->name('purchases.recurring.store');
+        Route::get('purchase-recurring/{recurringPayment}/edit', [App\Http\Controllers\RecurringPaymentController::class, 'edit'])->name('purchases.recurring.edit');
+        Route::put('purchase-recurring/{recurringPayment}', [App\Http\Controllers\RecurringPaymentController::class, 'update'])->name('purchases.recurring.update');
+        Route::delete('purchase-recurring/{recurringPayment}', [App\Http\Controllers\RecurringPaymentController::class, 'destroy'])->name('purchases.recurring.destroy');
+        Route::post('purchase-recurring/{recurringPayment}/toggle', [App\Http\Controllers\RecurringPaymentController::class, 'toggleStatus'])->name('purchases.recurring.toggle');
+        Route::post('purchase-recurring/{recurringPayment}/execute', [App\Http\Controllers\RecurringPaymentController::class, 'executeNow'])->name('purchases.recurring.execute');
     });
 
 // Contacts Module
@@ -181,38 +190,75 @@ Route::group([], function () {
 
 // Finance Module
 Route::group([], function () {
-    Route::get('cash-boxes', function () {
-            return view('modulos.finance.cash.index');
-        }
-        )->name('finance.cash-boxes.index');
-        Route::get('bank', function () {
-            return view('modulos.finance.bank.index');
-        }
-        )->name('finance.bank.index');
-        Route::get('income', function () {
-            return view('modulos.finance.income.index');
-        }
-        )->name('finance.income.index');
-        Route::get('expenses', function () {
-            return view('modulos.finance.expenses.index');
-        }
-        )->name('finance.expenses.index');
-        Route::get('transfers', function () {
-            return view('modulos.finance.transfers.index');
-        }
-        )->name('finance.transfers.index');
-        Route::get('reconciliation', function () {
-            return view('modulos.finance.reconciliation.index');
-        }
-        )->name('finance.reconciliation.index');
-    });
+    Route::get('cash-boxes', [CashBoxController::class, 'index'])->name('finance.cash-boxes.index');
+    Route::post('cash-boxes', [CashBoxController::class, 'store'])->name('finance.cash.store');
+
+    Route::get('bank', [BankAccountController::class, 'index'])->name('finance.bank.index');
+    Route::get('bank/{bankAccount}', [BankAccountController::class, 'show'])->name('finance.bank.show');
+    Route::post('bank', [BankAccountController::class, 'store'])->name('finance.bank.store');
+    Route::put('bank/{bankAccount}', [BankAccountController::class, 'update'])->name('finance.bank.update');
+    Route::delete('bank/{bankAccount}', [BankAccountController::class, 'destroy'])->name('finance.bank.destroy');
+
+    Route::get('income', [IncomeController::class, 'index'])->name('finance.income.index');
+    Route::post('income', [IncomeController::class, 'store'])->name('finance.income.store');
+
+    Route::get('expenses', [ExpenseController::class, 'index'])->name('finance.expenses.index');
+    Route::post('expenses', [ExpenseController::class, 'store'])->name('finance.expenses.store');
+
+    Route::get('transfers', [TransferController::class, 'index'])->name('finance.transfers.index');
+    Route::get('transfers/{transfer}/edit', [TransferController::class, 'edit'])->name('finance.transfers.edit');
+    Route::put('transfers/{transfer}', [TransferController::class, 'update'])->name('finance.transfers.update');
+    Route::post('transfers', [TransferController::class, 'store'])->name('finance.transfers.store');
+    Route::delete('transfers/{transfer}', [TransferController::class, 'destroy'])->name('finance.transfers.destroy');
+
+    Route::get('/reconciliation', [ReconciliationController::class, 'index'])->name('finance.reconciliation.index');
+    Route::get('/reconciliation/create', [ReconciliationController::class, 'create'])->name('finance.reconciliation.create');
+    Route::post('/reconciliation/store', [ReconciliationController::class, 'store'])->name('finance.reconciliation.store');
+    Route::get('/reconciliation/{reconciliation}', [ReconciliationController::class, 'show'])->name('finance.reconciliation.show');
+    Route::delete('/reconciliation/{reconciliation}', [ReconciliationController::class, 'destroy'])->name('finance.reconciliation.destroy');
+    Route::post('/reconciliation/store-statement', [ReconciliationController::class, 'storeStatement'])->name('finance.reconciliation.store_statement');
+    Route::post('/reconciliation/search-matches', [ReconciliationController::class, 'searchMatches'])->name('finance.reconciliation.search_matches');
+    Route::post('/reconciliation/reconcile', [ReconciliationController::class, 'reconcile'])->name('finance.reconciliation.reconcile');
+    Route::post('/reconciliation/unreconcile', [ReconciliationController::class, 'unreconcile'])->name('finance.reconciliation.unreconcile');
+});
 
 // Reports Module
 Route::group([], function () {
-    Route::get('reports/sales', function () {
-            return view('modulos.reports.sales.index');
-        }
-        )->name('reports.sales.index');
+    Route::get('reports/sales', function (\Illuminate\Http\Request $request) {
+            $startDate = $request->get('start_date', now()->startOfMonth()->format('Y-m-d'));
+            $endDate = $request->get('end_date', now()->format('Y-m-d'));
+
+            $query = \App\Models\Invoice::whereBetween('issue_date', [$startDate, $endDate])->where('status', '!=', 'anulada');
+            $totalSales = $query->sum('total_amount');
+            $invoicesCount = $query->count();
+            
+            $salesNotesQuery = \App\Models\SalesNote::whereBetween('issue_date', [$startDate, $endDate])->where('status', '!=', 'anulada');
+            $totalSalesNotes = $salesNotesQuery->sum('total_amount');
+            $salesNotesCount = $salesNotesQuery->count();
+
+            $totalGeneral = $totalSales + $totalSalesNotes;
+            $totalDocs = $invoicesCount + $salesNotesCount;
+
+            $topClients = \Illuminate\Support\Facades\DB::table('invoices')
+                ->join('contacts', 'invoices.contact_id', '=', 'contacts.id')
+                ->whereBetween('invoices.issue_date', [$startDate, $endDate])
+                ->where('invoices.status', '!=', 'anulada')
+                ->select('contacts.name', \Illuminate\Support\Facades\DB::raw('SUM(invoices.total_amount) as total'))
+                ->groupBy('contacts.id', 'contacts.name')
+                ->orderByDesc('total')
+                ->limit(3)
+                ->get();
+
+            $dailySummary = \Illuminate\Support\Facades\DB::table('invoices')
+                ->whereBetween('issue_date', [$startDate, $endDate])
+                ->where('status', '!=', 'anulada')
+                ->select('issue_date', \Illuminate\Support\Facades\DB::raw('SUM(total_amount) as total_facturas'), \Illuminate\Support\Facades\DB::raw('COUNT(*) as count_facturas'))
+                ->groupBy('issue_date')
+                ->orderBy('issue_date', 'desc')
+                ->get();
+
+            return view('modulos.reports.sales.index', compact('startDate', 'endDate', 'totalGeneral', 'totalDocs', 'topClients', 'dailySummary', 'totalSales', 'totalSalesNotes'));
+        })->name('reports.sales.index');
         Route::get('reports/inventory', function () {
             return view('modulos.reports.inventory.index');
         }
@@ -225,10 +271,8 @@ Route::group([], function () {
 
 // Settings Module
 Route::group([], function () {
-    Route::get('settings/general', function () {
-            return view('modulos.settings.general.index');
-        }
-        )->name('settings.general.index');
+    Route::get('settings/general', [SettingController::class, 'index'])->name('settings.general.index');
+    Route::post('settings/general', [SettingController::class, 'update'])->name('settings.general.update');
         Route::get('settings/company', function () {
             return view('modulos.settings.company.index');
         }

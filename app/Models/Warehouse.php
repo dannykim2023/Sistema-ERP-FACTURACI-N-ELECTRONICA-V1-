@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Warehouse extends Model
 {
-    protected $fillable = ['name', 'location'];
+    protected $fillable = ['name', 'address', 'responsable', 'observation', 'state'];
 
     public function inventoryMovements(): HasMany
     {

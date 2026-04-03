@@ -5,119 +5,101 @@
 @section('page-header')
     <x-page-header title="Ingresos" description="Registra y gestiona los ingresos del negocio">
         <x-slot:actions>
-            <x-btn variant="primary" size="sm" icon="plus">Nuevo Ingreso</x-btn>
+            <x-btn variant="primary" size="sm" icon="plus" @click="$dispatch('open-modal-income')">Nuevo Ingreso</x-btn>
         </x-slot:actions>
     </x-page-header>
 @endsection
 
+@php
+$search = $search ?? '';
+$type = $type ?? '';
+$period = $period ?? 'month';
+$status = $status ?? '';
+@endphp
+
 @section('content')
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <x-stat-card label="Ingresos del Día" value="S/ 3,450.00" icon="arrow-down" color="success" />
-        <x-stat-card label="Ingresos de la Semana" value="S/ 18,230.00" icon="calendar" color="primary" />
-        <x-stat-card label="Ingresos del Mes" value="S/ 65,890.00" icon="chart" color="success" />
-        <x-stat-card label="Pendiente de Cobro" value="S/ 8,500.00" icon="clock" color="warning" />
+        <x-widget title="Ingresos del Día" :value="'S/ ' . number_format($counts['today'], 2)" icon="arrow-down" color="success" />
+        <x-widget title="Ingresos de la Semana" :value="'S/ ' . number_format($counts['week'], 2)" icon="calendar" color="primary" />
+        <x-widget title="Ingresos del Mes" :value="'S/ ' . number_format($counts['month'], 2)" icon="chart" color="success" />
+        <x-widget title="Pendiente de Cobro" :value="'S/ ' . number_format($counts['pending'], 2)" icon="clock" color="warning" />
     </div>
 
-    <x-card>
-        <div class="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div class="flex items-center gap-2">
-                <x-input type="search" placeholder="Buscar ingresos..." class="w-64" />
-            </div>
-            <div class="flex items-center gap-2">
-                <x-select name="type" class="w-36">
+    <x-card :padding="false">
+        <div class="p-4 border-b border-surface-100">
+            <form method="GET" class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="relative flex-1 max-w-md">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input type="text" name="search" value="{{ $search }}" placeholder="Buscar ingresos..." class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-surface-200 text-sm">
+                </div>
+                <select name="type" class="rounded-lg border border-surface-200 text-sm px-3 py-2.5 bg-white cursor-pointer">
                     <option value="">Todos los tipos</option>
-                    <option value="venta">Venta</option>
-                    <option value="cobro">Cobro</option>
-                    <option value="otro">Otro</option>
-                </x-select>
-                <x-select name="period" class="w-36">
-                    <option value="">Este mes</option>
-                    <option value="today">Hoy</option>
-                    <option value="week">Esta semana</option>
-                    <option value="month">Este mes</option>
-                </x-select>
-            </div>
+                    <option value="invoice" {{ $type === 'invoice' ? 'selected' : '' }}>Venta</option>
+                    <option value="receipt" {{ $type === 'receipt' ? 'selected' : '' }}>Cobro</option>
+                </select>
+                <select name="period" class="rounded-lg border border-surface-200 text-sm px-3 py-2.5 bg-white cursor-pointer">
+                    <option value="month" {{ $period === 'month' ? 'selected' : '' }}>Este mes</option>
+                    <option value="today" {{ $period === 'today' ? 'selected' : '' }}>Hoy</option>
+                    <option value="week" {{ $period === 'week' ? 'selected' : '' }}>Esta semana</option>
+                </select>
+                <x-btn variant="primary" size="sm" type="submit" icon="magnifying-glass">Buscar</x-btn>
+                @if($search || $type || $period !== 'month')
+                    <a href="{{ route('finance.income.index') }}" class="px-3 py-2 rounded-lg border border-surface-200 text-sm">Limpiar</a>
+                @endif
+            </form>
         </div>
 
-        <div class="overflow-x-auto -mx-5">
-            <table class="w-full text-sm">
-                <thead>
-                    <tr class="border-b border-surface-100">
-                        <th class="text-left px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Fecha</th>
-                        <th class="text-left px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Tipo</th>
-                        <th class="text-left px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Descripción</th>
-                        <th class="text-left px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Cliente</th>
-                        <th class="text-center px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Estado</th>
-                        <th class="text-right px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Monto</th>
-                        <th class="text-right px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-surface-50">
-                    <tr class="hover:bg-surface-50/50 transition-colors">
-                        <td class="px-5 py-3.5 text-surface-600">10/03/2026</td>
-                        <td class="px-5 py-3.5"><x-badge text="Venta" color="primary" /></td>
-                        <td class="px-5 py-3.5">Factura F001-0001245</td>
-                        <td class="px-5 py-3.5">Comercial Andina S.A.C.</td>
-                        <td class="px-5 py-3.5 text-center"><x-badge text="Cobrado" color="success" /></td>
-                        <td class="px-5 py-3.5 text-right font-semibold text-green-600">S/ 1,250.00</td>
-                        <td class="px-5 py-3.5 text-right">
-                            <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                            </button>
-                        </td>
-                    </tr>
-                    <tr class="hover:bg-surface-50/50 transition-colors">
-                        <td class="px-5 py-3.5 text-surface-600">10/03/2026</td>
-                        <td class="px-5 py-3.5"><x-badge text="Venta" color="primary" /></td>
-                        <td class="px-5 py-3.5">Boleta B001-0000892</td>
-                        <td class="px-5 py-3.5">María García López</td>
-                        <td class="px-5 py-3.5 text-center"><x-badge text="Cobrado" color="success" /></td>
-                        <td class="px-5 py-3.5 text-right font-semibold text-green-600">S/ 180.00</td>
-                        <td class="px-5 py-3.5 text-right">
-                            <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                            </button>
-                        </td>
-                    </tr>
-                    <tr class="hover:bg-surface-50/50 transition-colors">
-                        <td class="px-5 py-3.5 text-surface-600">09/03/2026</td>
-                        <td class="px-5 py-3.5"><x-badge text="Cobro" color="success" /></td>
-                        <td class="px-5 py-3.5">Cobro de factura pendiente</td>
-                        <td class="px-5 py-3.5">Tech Solutions S.A.</td>
-                        <td class="px-5 py-3.5 text-center"><x-badge text="Cobrado" color="success" /></td>
-                        <td class="px-5 py-3.5 text-right font-semibold text-green-600">S/ 3,200.00</td>
-                        <td class="px-5 py-3.5 text-right">
-                            <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                            </button>
-                        </td>
-                    </tr>
-                    <tr class="hover:bg-surface-50/50 transition-colors">
-                        <td class="px-5 py-3.5 text-surface-600">08/03/2026</td>
-                        <td class="px-5 py-3.5"><x-badge text="Venta" color="primary" /></td>
-                        <td class="px-5 py-3.5">Factura F001-0001243</td>
-                        <td class="px-5 py-3.5">Distribuidora Lima E.I.R.L.</td>
-                        <td class="px-5 py-3.5 text-center"><x-badge text="Pendiente" color="warning" /></td>
-                        <td class="px-5 py-3.5 text-right font-semibold text-surface-800">S/ 8,500.00</td>
-                        <td class="px-5 py-3.5 text-right">
-                            <button class="p-1.5 rounded-lg hover:bg-surface-100 text-green-500 hover:text-green-600 transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                            </button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <x-table :headers="[
+            ['label' => 'Fecha'],
+            ['label' => 'Tipo'],
+            ['label' => 'Comprobante'],
+            ['label' => 'Cliente'],
+            ['label' => 'Estado'],
+            ['label' => 'Monto', 'class' => 'text-right']
+        ]">
+            @forelse($invoices as $invoice)
+                <tr class="hover:bg-surface-50/50 transition-colors group">
+                    <td class="px-4 py-3.5 text-surface-600">{{ $invoice->created_at->format('d/m/Y') }}</td>
+                    <td class="px-4 py-3.5"><x-badge :text="$invoice->document_type === 'invoice' ? 'Venta' : 'Cobro'" :color="$invoice->document_type === 'invoice' ? 'primary' : 'success'" /></td>
+                    <td class="px-4 py-3.5 text-surface-800">{{ $invoice->series }}-{{ $invoice->correlative }}</td>
+                    <td class="px-4 py-3.5 text-surface-600">{{ $invoice->client?->name ?? '-' }}</td>
+                    <td class="px-4 py-3.5"><x-badge :text="$invoice->status === 'completed' ? 'Cobrado' : 'Pendiente'" :color="$invoice->status === 'completed' ? 'success' : 'warning'" /></td>
+                    <td class="px-4 py-3.5 text-right font-semibold text-green-600">S/ {{ number_format($invoice->total, 2) }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="6" class="px-4 py-8 text-center text-surface-400">No hay ingresos registrados.</td>
+                </tr>
+            @endforelse
+        </x-table>
+
+        @if($invoices instanceof \Illuminate\Pagination\LengthAwarePaginator)
+            <x-pagination :paginator="$invoices" />
+        @endif
     </x-card>
+
+    <x-modal id="income" title="Nuevo Ingreso" size="md">
+        <form action="{{ route('finance.income.store') }}" method="POST">
+            @csrf
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-surface-700 mb-1.5">Cliente</label>
+                    <select name="client_id" required class="w-full rounded-lg border border-surface-200 px-3 py-2.5 text-sm">
+                        <option value="">Seleccionar cliente</option>
+                        @foreach(\App\Models\Client::all() as $client)
+                            <option value="{{ $client->id }}">{{ $client->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <x-input name="total" label="Monto" type="number" step="0.01" min="0.01" placeholder="0.00" required />
+                <x-input name="description" label="Descripción" placeholder="Descripción del ingreso" />
+            </div>
+            <x-slot:footer>
+                <x-btn variant="outline" size="sm" @click="$dispatch('close-modal-income')">Cancelar</x-btn>
+                <x-btn variant="primary" size="sm" type="submit">Registrar</x-btn>
+            </x-slot:footer>
+        </form>
+    </x-modal>
 @endsection

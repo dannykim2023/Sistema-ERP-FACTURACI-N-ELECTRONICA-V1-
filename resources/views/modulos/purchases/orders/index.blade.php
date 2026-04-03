@@ -11,173 +11,92 @@
     </x-page-header>
 @endsection
 
+@php
+$search = $search ?? '';
+$status = $status ?? '';
+$dateFrom = $dateFrom ?? '';
+$dateTo = $dateTo ?? '';
+@endphp
+
 @section('content')
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <x-stat-card label="Pendientes" value="8" icon="clock" color="warning" />
-        <x-stat-card label="Aprobadas" value="12" icon="check" color="success" />
-        <x-stat-card label="Recibidas" value="25" icon="package" color="primary" />
-        <x-stat-card label="Total Mes" value="S/ 28,450" icon="currency" color="primary" />
+        <x-widget title="Pendientes" value="{{ $counts['pendiente'] ?? 0 }}" icon="clock" color="warning" />
+        <x-widget title="Aprobadas" value="{{ $counts['aprobada'] ?? 0 }}" icon="check" color="success" />
+        <x-widget title="Recibidas" value="{{ $counts['recibida'] ?? 0 }}" icon="package" color="primary" />
+        <x-widget title="Total Mes" value="S/ {{ number_format($counts['totalMonth'] ?? 0, 2) }}" icon="currency" color="primary" />
     </div>
 
-    <x-card>
-        <div class="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div class="flex items-center gap-2">
-                <x-input type="search" placeholder="Buscar órdenes..." class="w-64" />
-            </div>
-            <div class="flex items-center gap-2">
-                <x-select name="status" class="w-36">
-                    <option value="">Todos los estados</option>
-                    <option value="pendiente">Pendiente</option>
-                    <option value="aprobada">Aprobada</option>
-                    <option value="recibida">Recibida</option>
-                    <option value="cancelada">Cancelada</option>
-                </x-select>
-            </div>
+    <x-card :padding="false">
+        <div class="p-4 border-b border-surface-100">
+            <form method="GET" class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1 max-w-md">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                    <input type="text" name="search" placeholder="Buscar órdenes..." value="{{ $search }}" class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-surface-200 text-sm focus:ring-2 focus:ring-primary-500/20 focus:border-primary-400 outline-none">
+                </div>
+                <select name="status" class="rounded-lg border border-surface-200 text-sm px-3 py-2.5 bg-white cursor-pointer">
+                    <option value="">Estado: Todos</option>
+                    <option value="pendiente" {{ $status == 'pendiente' ? 'selected' : '' }}>Pendiente</option>
+                    <option value="aprobada" {{ $status == 'aprobada' ? 'selected' : '' }}>Aprobada</option>
+                    <option value="recibida" {{ $status == 'recibida' ? 'selected' : '' }}>Recibida</option>
+                    <option value="cancelada" {{ $status == 'cancelada' ? 'selected' : '' }}>Cancelada</option>
+                </select>
+                <input type="date" name="date_from" value="{{ $dateFrom }}" class="rounded-lg border border-surface-200 px-3 py-2.5 text-sm">
+                <input type="date" name="date_to" value="{{ $dateTo }}" class="rounded-lg border border-surface-200 px-3 py-2.5 text-sm">
+                <x-btn variant="primary" size="sm" type="submit" icon="magnifying-glass">Buscar</x-btn>
+                <a href="{{ route('purchases.orders.index') }}" class="px-3 py-2 rounded-lg border border-surface-200 text-sm text-surface-600 hover:bg-surface-50">Limpiar</a>
+            </form>
         </div>
 
-        <div class="overflow-x-auto -mx-5">
-            <table class="w-full text-sm">
-                <thead>
-                    <tr class="border-b border-surface-100">
-                        <th class="text-left px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Orden</th>
-                        <th class="text-left px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Proveedor</th>
-                        <th class="text-left px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Fecha</th>
-                        <th class="text-center px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Items</th>
-                        <th class="text-right px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Total</th>
-                        <th class="text-center px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Estado</th>
-                        <th class="text-right px-5 py-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-surface-50">
-                    <tr class="hover:bg-surface-50/50 transition-colors">
-                        <td class="px-5 py-3.5">
-                            <div class="font-medium text-surface-800">OC-2026-0156</div>
-                            <div class="text-xs text-surface-400">Ferretería Industrial S.A.C.</div>
-                        </td>
-                        <td class="px-5 py-3.5 text-surface-600">Ferretería Industrial S.A.C.</td>
-                        <td class="px-5 py-3.5 text-surface-600">10/03/2026</td>
-                        <td class="px-5 py-3.5 text-center">5</td>
-                        <td class="px-5 py-3.5 text-right font-semibold text-surface-800">S/ 4,250.00</td>
-                        <td class="px-5 py-3.5 text-center"><x-badge text="Pendiente" color="warning" /></td>
-                        <td class="px-5 py-3.5 text-right">
-                            <div class="flex items-center justify-end gap-1">
-                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                    </svg>
-                                </button>
-                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                    </svg>
-                                </button>
-                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-green-500 hover:text-green-600 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr class="hover:bg-surface-50/50 transition-colors">
-                        <td class="px-5 py-3.5">
-                            <div class="font-medium text-surface-800">OC-2026-0155</div>
-                            <div class="text-xs text-surface-400">Distribuidora Lima E.I.R.L.</div>
-                        </td>
-                        <td class="px-5 py-3.5 text-surface-600">Distribuidora Lima E.I.R.L.</td>
-                        <td class="px-5 py-3.5 text-surface-600">09/03/2026</td>
-                        <td class="px-5 py-3.5 text-center">3</td>
-                        <td class="px-5 py-3.5 text-right font-semibold text-surface-800">S/ 1,850.00</td>
-                        <td class="px-5 py-3.5 text-center"><x-badge text="Aprobada" color="success" /></td>
-                        <td class="px-5 py-3.5 text-right">
-                            <div class="flex items-center justify-end gap-1">
-                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                    </svg>
-                                </button>
-                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                    </svg>
-                                </button>
-                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-primary-500 hover:text-primary-600 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr class="hover:bg-surface-50/50 transition-colors">
-                        <td class="px-5 py-3.5">
-                            <div class="font-medium text-surface-800">OC-2026-0154</div>
-                            <div class="text-xs text-surface-400">Tech Solutions Peru</div>
-                        </td>
-                        <td class="px-5 py-3.5 text-surface-600">Tech Solutions Peru</td>
-                        <td class="px-5 py-3.5 text-surface-600">08/03/2026</td>
-                        <td class="px-5 py-3.5 text-center">2</td>
-                        <td class="px-5 py-3.5 text-right font-semibold text-surface-800">S/ 8,500.00</td>
-                        <td class="px-5 py-3.5 text-center"><x-badge text="Recibida" color="primary" /></td>
-                        <td class="px-5 py-3.5 text-right">
-                            <div class="flex items-center justify-end gap-1">
-                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                    </svg>
-                                </button>
-                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr class="hover:bg-surface-50/50 transition-colors">
-                        <td class="px-5 py-3.5">
-                            <div class="font-medium text-surface-800">OC-2026-0153</div>
-                            <div class="text-xs text-surface-400">Pinturas del Norte</div>
-                        </td>
-                        <td class="px-5 py-3.5 text-surface-600">Pinturas del Norte</td>
-                        <td class="px-5 py-3.5 text-surface-600">07/03/2026</td>
-                        <td class="px-5 py-3.5 text-center">8</td>
-                        <td class="px-5 py-3.5 text-right font-semibold text-surface-800">S/ 3,200.00</td>
-                        <td class="px-5 py-3.5 text-center"><x-badge text="Recibida" color="primary" /></td>
-                        <td class="px-5 py-3.5 text-right">
-                            <div class="flex items-center justify-end gap-1">
-                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                    </svg>
-                                </button>
-                                <button class="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400 hover:text-surface-600 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <x-table :headers="[
+            ['label' => 'Orden'],
+            ['label' => 'Proveedor'],
+            ['label' => 'Fecha'],
+            ['label' => 'Items', 'class' => 'text-center'],
+            ['label' => 'Total', 'class' => 'text-right'],
+            ['label' => 'Estado', 'class' => 'text-center'],
+            ['label' => 'Acciones', 'class' => 'w-28']
+        ]">
+            @forelse($orders as $order)
+                <tr class="hover:bg-surface-50/50 transition-colors group">
+                    <td class="px-4 py-3.5">
+                        <div class="font-medium text-surface-800">{{ $order->number }}</div>
+                        <div class="text-xs text-surface-400">{{ $order->contact->name ?? 'N/A' }}</div>
+                    </td>
+                    <td class="px-4 py-3.5 text-surface-600">{{ $order->contact->name ?? '-' }}</td>
+                    <td class="px-4 py-3.5 text-surface-500 text-sm">{{ $order->issue_date->format('d/m/Y') }}</td>
+                    <td class="px-4 py-3.5 text-center text-surface-600">{{ $order->items->count() ?? 0 }}</td>
+                    <td class="px-4 py-3.5 text-right font-semibold text-surface-800">S/ {{ number_format($order->total_amount, 2) }}</td>
+                    <td class="px-4 py-3.5 text-center">
+                        @php
+                            $colors = ['pendiente' => 'warning', 'aprobada' => 'success', 'recibida' => 'primary', 'cancelada' => 'danger'];
+                        @endphp
+                        <x-badge :text="ucfirst($order->status)" :color="$colors[$order->status] ?? 'default'" />
+                    </td>
+                    <td class="px-4 py-3.5 text-right">
+                        <div class="flex items-center justify-end gap-1">
+                            <button class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-primary-500" title="Ver">
+                                <x-icon name="eye" class="w-4 h-4" />
+                            </button>
+                            <button class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-blue-500" title="Editar">
+                                <x-icon name="pencil" class="w-4 h-4" />
+                            </button>
+                            @if($order->status === 'aprobada')
+                            <button class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-green-500" title="Recibir">
+                                <x-icon name="check" class="w-4 h-4" />
+                            </button>
+                            @endif
+                        </div>
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="7" class="px-4 py-8 text-center text-surface-400 text-sm">No se encontraron órdenes de compra.</td>
+                </tr>
+            @endforelse
+        </x-table>
 
-        <div class="mt-4 flex items-center justify-between">
-            <p class="text-sm text-surface-500">Mostrando 1-4 de 45 órdenes</p>
-            <div class="flex items-center gap-2">
-                <x-btn variant="outline" size="sm">Anterior</x-btn>
-                <x-btn variant="outline" size="sm">1</x-btn>
-                <x-btn variant="outline" size="sm">2</x-btn>
-                <x-btn variant="outline" size="sm">3</x-btn>
-                <x-btn variant="outline" size="sm">...</x-btn>
-                <x-btn variant="outline" size="sm">12</x-btn>
-                <x-btn variant="outline" size="sm">Siguiente</x-btn>
-            </div>
-        </div>
+        @if($orders instanceof \Illuminate\Pagination\LengthAwarePaginator)
+            <x-pagination :paginator="$orders" />
+        @endif
     </x-card>
 @endsection

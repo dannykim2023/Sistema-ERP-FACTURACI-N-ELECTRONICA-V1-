@@ -23,6 +23,13 @@
         ];
     @endphp
 
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <x-widget title="Total Recaudado" value="S/ {{ number_format(\App\Models\Payment::where('payment_type', 'customer')->sum('amount'), 2) }}" icon="banknotes" color="success" />
+        <x-widget title="Recaudación del Mes" value="S/ {{ number_format(\App\Models\Payment::where('payment_type', 'customer')->whereMonth('payment_date', now()->month)->sum('amount'), 2) }}" icon="calendar" color="primary" />
+        <x-widget title="Facturas por Cobrar" value="{{ \App\Models\Invoice::where('status', 'emitida')->whereDoesntHave('payments')->count() }}" icon="document-text" color="warning" />
+        <x-widget title="Notas Venta por Cobrar" value="{{ \App\Models\SalesNote::where('status', 'emitida')->whereDoesntHave('payments')->count() }}" icon="clipboard-document-list" color="danger" />
+    </div>
+
     <x-card :padding="false">
         <div class="px-6 py-4 border-b border-surface-100 flex items-center justify-between">
             <h3 class="font-bold text-surface-800 tracking-tight">Registro de Ingresos</h3>
@@ -43,7 +50,7 @@
             ['label' => 'Método'],
             ['label' => 'Referencia'],
             ['label' => 'Monto Recibido', 'class' => 'text-right'],
-            ['label' => '', 'class' => 'w-24'],
+            ['label' => 'Acciones', 'class' => 'w-24'],
         ]">
             @foreach($payments as $payment)
                 <tr class="group hover:bg-surface-50/50 transition-colors">
@@ -71,7 +78,7 @@
                         <span class="font-black text-primary-700 text-lg">S/ {{ number_format($payment->amount, 2) }}</span>
                     </td>
                     <td class="px-4 py-3.5">
-                        <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        <div class="flex items-center justify-end gap-1 transition-opacity"
                             x-data="{ 
                                 deletePayment() {
                                     $dispatch('open-modal-delete-confirm');
@@ -116,10 +123,7 @@
             @endif
         </x-table>
 
-        @if($payments->hasPages())
-            <div class="px-6 py-4 border-t border-surface-100 bg-surface-50/30">
-                {{ $payments->links() }}
-            </div>
-        @endif
+        <x-pagination :paginator="$payments" />
     </x-card>
 @endsection
+

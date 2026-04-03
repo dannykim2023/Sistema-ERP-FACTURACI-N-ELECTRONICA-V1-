@@ -13,6 +13,7 @@ class ReceivedPaymentController extends Controller
 {
     public function index(Request $request)
     {
+        $perPage = (int) $request->get('per_page', 10);
         $search = $request->get('search', '');
         $query = Payment::with('contact', 'payable');
 
@@ -22,7 +23,42 @@ class ReceivedPaymentController extends Controller
             })->orWhere('transaction_number', 'like', "%{$search}%");
         }
 
-        $payments = $query->orderBy('payment_date', 'desc')->paginate(15);
+        $payments = $query->orderBy('payment_date', 'desc')->paginate($perPage)->appends($request->query());
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'rows' => $payments->map(function ($item) {
+                    return [
+                        'id' => $item->id,
+                        'number' => $item->transaction_number ?? ('PAG-' . str_pad($item->id, 5, '0', STR_PAD_LEFT)),
+                        'date' => $item->payment_date?->format('d/m/Y') ?? '-',
+                        'client' => $item->contact?->name ?? '-',
+                        'total' => 'S/ ' . number_format($item->amount ?? 0, 2),
+                        'status_badge' => ['text' => ucfirst($item->status ?? 'completado'), 'color' => 'success'],
+                        'view_url' => route('sales.received-payments.show', $item),
+                        'edit_url' => route('sales.received-payments.edit', $item),
+                        'delete_url' => route('sales.received-payments.destroy', $item),
+                    ];
+                }),
+                'columns' => [
+                    ['key' => 'number', 'label' => 'Número', 'type' => 'text', 'class' => 'font-semibold text-primary-600'],
+                    ['key' => 'date', 'label' => 'Fecha', 'type' => 'text'],
+                    ['key' => 'client', 'label' => 'Cliente', 'type' => 'text'],
+                    ['key' => 'total', 'label' => 'Monto', 'type' => 'text', 'class' => 'text-right font-semibold'],
+                    ['key' => 'status_badge', 'label' => 'Estado', 'type' => 'badge'],
+                ],
+                'meta' => [
+                    'current_page' => $payments->currentPage(),
+                    'last_page' => $payments->lastPage(),
+                    'per_page' => $payments->perPage(),
+                    'total' => $payments->total(),
+                    'from' => $payments->firstItem(),
+                    'to' => $payments->lastItem(),
+                ],
+            ]);
+        }
+
         return view('modulos.sales.payments.index', compact('payments', 'search'));
     }
 

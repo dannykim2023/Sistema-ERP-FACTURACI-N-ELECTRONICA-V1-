@@ -12,6 +12,7 @@ class QuotationController extends Controller
 {
     public function index(Request $request)
     {
+        $perPage = (int) $request->get('per_page', 10);
         $status = $request->get('status', 'todos');
         $search = $request->get('search', '');
 
@@ -30,7 +31,47 @@ class QuotationController extends Controller
             });
         }
 
-        $quotations = $query->orderBy('created_at', 'desc')->paginate(15);
+        $quotations = $query->orderBy('created_at', 'desc')->paginate($perPage)->appends($request->query());
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'rows' => $quotations->map(function ($item) {
+                    $statusColor = match($item->status) {
+                        'aceptada' => 'success',
+                        'rechazada', 'vencida' => 'danger',
+                        'enviada' => 'info',
+                        default => 'warning'
+                    };
+                    return [
+                        'id' => $item->id,
+                        'number' => $item->number ?? '-',
+                        'date' => $item->date?->format('d/m/Y') ?? '-',
+                        'client' => $item->contact?->name ?? '-',
+                        'total' => 'S/ ' . number_format($item->total ?? 0, 2),
+                        'status_badge' => ['text' => ucfirst($item->status ?? 'pendiente'), 'color' => $statusColor],
+                        'view_url' => route('sales.quotations.show', $item),
+                        'edit_url' => route('sales.quotations.edit', $item),
+                        'delete_url' => route('sales.quotations.destroy', $item),
+                    ];
+                }),
+                'columns' => [
+                    ['key' => 'number', 'label' => 'Número', 'type' => 'text', 'class' => 'font-semibold text-primary-600'],
+                    ['key' => 'date', 'label' => 'Fecha', 'type' => 'text'],
+                    ['key' => 'client', 'label' => 'Cliente', 'type' => 'text'],
+                    ['key' => 'total', 'label' => 'Total', 'type' => 'text', 'class' => 'text-right font-semibold'],
+                    ['key' => 'status_badge', 'label' => 'Estado', 'type' => 'badge'],
+                ],
+                'meta' => [
+                    'current_page' => $quotations->currentPage(),
+                    'last_page' => $quotations->lastPage(),
+                    'per_page' => $quotations->perPage(),
+                    'total' => $quotations->total(),
+                    'from' => $quotations->firstItem(),
+                    'to' => $quotations->lastItem(),
+                ],
+            ]);
+        }
 
         return view('modulos.sales.quotes.index', compact('quotations', 'status', 'search'));
     }
@@ -40,9 +81,8 @@ class QuotationController extends Controller
         $contacts = Contact::where('type', 'cliente')->orderBy('name')->get();
         $products = Product::orderBy('name')->get();
         
-        $lastQuotation = Quotation::orderBy('id', 'desc')->first();
-        $nextNumber = $lastQuotation ? str_pad($lastQuotation->id + 1, 6, '0', STR_PAD_LEFT) : '000001';
-        $number = 'COT-' . date('Ymd') . '-' . $nextNumber;
+        $nextNumber = str_pad((Quotation::max('id') ?? 0) + 1, 5, '0', STR_PAD_LEFT);
+        $number = $nextNumber;
 
         return view('modulos.sales.quotes.create', compact('contacts', 'products', 'number'));
     }
@@ -56,7 +96,8 @@ class QuotationController extends Controller
             'valid_until' => 'required|date|after_or_equal:date',
             'notes' => 'nullable|string',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.product_id' => 'nullable|exists:products,id',
+            'items.*.name' => 'nullable|string',
             'items.*.quantity' => 'required|numeric|min:0.01',
             'items.*.unit_price' => 'required|numeric|min:0',
         ]);
@@ -71,7 +112,7 @@ class QuotationController extends Controller
         $total = $subtotal + $tax;
 
         $quotation = Quotation::create([
-            'number' => $validated['number'] ?? 'COT-' . date('Ymd') . '-' . str_pad(Quotation::count() + 1, 6, '0', STR_PAD_LEFT),
+            'number' => $validated['number'] ?? 'COT-' . str_pad((Quotation::max('id') ?? 0) + 1, 5, '0', STR_PAD_LEFT),
             'contact_id' => $validated['contact_id'],
             'date' => $validated['date'],
             'valid_until' => $validated['valid_until'],
@@ -94,15 +135,26 @@ class QuotationController extends Controller
             ]);
         }
 
+        $msg = 'Cotización #' . ($quotation->number) . ' creada correctamente';
+        
         if ($request->expectsJson()) {
-            session()->flash('success', 'Cotización #' . ($quotation->number) . ' creada correctamente');
+            $redirect = route('sales.quotations.index');
+            if ($request->action === 'save_and_create') {
+                $redirect = route('sales.quotations.create');
+            }
             return response()->json([
-                'message' => 'Cotización creada correctamente',
+                'success' => true,
+                'message' => $msg,
+                'redirect' => $redirect,
                 'quotation' => $quotation
             ]);
         }
 
-        return redirect()->route('sales.quotations.index')->with('success', 'Cotización creada correctamente');
+        if ($request->action === 'save_and_create') {
+            return redirect()->route('sales.quotations.create')->with('success', $msg);
+        }
+
+        return redirect()->route('sales.quotations.index')->with('success', $msg);
     }
 
     public function show(Quotation $quotation)
@@ -131,7 +183,8 @@ class QuotationController extends Controller
             'notes' => 'nullable|string',
             'status' => 'nullable|in:pendiente,enviada,aceptada,rechazada,vencida',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.product_id' => 'nullable|exists:products,id',
+            'items.*.name' => 'nullable|string',
             'items.*.quantity' => 'required|numeric|min:0.01',
             'items.*.unit_price' => 'required|numeric|min:0',
         ]);

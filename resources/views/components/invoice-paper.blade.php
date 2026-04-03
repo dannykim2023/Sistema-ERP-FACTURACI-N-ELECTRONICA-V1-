@@ -14,6 +14,17 @@
     'total' => 0,
 ])
 
+@php
+    $sysCompany = \App\Models\Company::first();
+    
+    $companyName = $sysCompany->name ?? $company['name'] ?? 'EMPRESA DEMO';
+    $companyRuc = $sysCompany->document_number ?? $company['ruc'] ?? '20123456789';
+    $companyAddress = $sysCompany->address ?? $company['address'] ?? '';
+    $companyEmail = $sysCompany->email ?? $company['email'] ?? '';
+    $companyPhone = $sysCompany->phone ?? '';
+    $companyLogo = $sysCompany->logo_path ?? null;
+@endphp
+
 <div class="bg-white border border-surface-200 rounded-lg shadow-sm overflow-hidden" {{ $attributes }}>
     <div class="bg-surface-50 px-4 py-2 border-b border-surface-200 flex justify-between items-center">
         <span class="text-xs font-bold text-surface-500 uppercase tracking-wide">{{ $documentType }} ELECTRÓNICA</span>
@@ -22,10 +33,18 @@
 
     <div class="p-4 space-y-4">
         <div class="grid grid-cols-2 gap-4 text-sm">
-            <div>
-                <p class="text-xs text-surface-400 uppercase">Emisor</p>
-                <p class="font-bold text-surface-800">{{ $company['name'] }}</p>
-                <p class="text-surface-500">RUC: {{ $company['ruc'] }}</p>
+            <div class="flex items-center gap-4">
+                @if ($companyLogo)
+                    <img src="{{ asset('storage/' . $companyLogo) }}" alt="Logo" class="w-16 h-16 object-contain rounded-lg border border-surface-100 p-1">
+                @endif
+                <div>
+                    <p class="text-xs text-surface-400 uppercase tracking-widest mb-1">Emisor</p>
+                    <p class="font-black text-lg text-surface-800 leading-none mb-1">{{ $companyName }}</p>
+                    <p class="text-surface-500 text-sm font-medium">RUC: <span class="text-surface-700">{{ $companyRuc }}</span></p>
+                    @if($companyAddress)
+                        <p class="text-[10px] text-surface-400 mt-1 uppercase leading-tight max-w-[200px]">{{ $companyAddress }}</p>
+                    @endif
+                </div>
             </div>
             <div class="text-right">
                 <p class="text-xs text-surface-400 uppercase">Fecha</p>

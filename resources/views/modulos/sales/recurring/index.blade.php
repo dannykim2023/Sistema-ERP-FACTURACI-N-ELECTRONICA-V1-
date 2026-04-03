@@ -10,6 +10,11 @@
     </x-page-header>
 @endsection
 
+@php
+$status = $status ?? '';
+$search = $search ?? '';
+@endphp
+
 @section('content')
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         <x-widget title="Recurrentes Activas" :value="$counts['active']" icon="arrow-path" color="success" />
@@ -19,17 +24,23 @@
     </div>
 
     <x-card :padding="false">
-        <div class="px-6 py-4 border-b border-surface-100 flex items-center justify-between">
-            <h3 class="font-bold text-surface-800 tracking-tight">Programación Automática</h3>
-            <div class="flex gap-2">
-                <div class="relative">
+        <div class="px-6 py-4 border-b border-surface-100">
+            <form method="GET" class="flex items-center gap-3">
+                <div class="relative flex-1 max-w-md">
                     <span class="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400">
                         <x-icon name="magnifying-glass" class="w-4 h-4" />
                     </span>
-                    <input type="text" placeholder="Buscar cliente..." 
+                    <input type="text" name="search" placeholder="Buscar cliente..." value="{{ $search }}"
                         class="pl-9 pr-4 py-2 bg-surface-50 border-transparent focus:bg-white focus:ring-primary-500/30 focus:border-primary-400 rounded-lg text-sm w-64 transition-all">
                 </div>
-            </div>
+                <select name="status" class="rounded-lg border border-surface-200 text-sm px-3 py-2 bg-white cursor-pointer">
+                    <option value="">Estado: Todos</option>
+                    <option value="active" {{ $status == 'active' ? 'selected' : '' }}>Activa</option>
+                    <option value="paused" {{ $status == 'paused' ? 'selected' : '' }}>Pausada</option>
+                </select>
+                <x-btn variant="primary" size="sm" type="submit" icon="magnifying-glass">Buscar</x-btn>
+                <a href="{{ route('sales.recurring.index') }}" class="px-3 py-2 rounded-lg border border-surface-200 text-sm text-surface-600 hover:bg-surface-50">Limpiar</a>
+            </form>
         </div>
 
         <x-table :headers="[
@@ -38,11 +49,11 @@
             ['label' => 'Frecuencia'],
             ['label' => 'Última Emisión'],
             ['label' => 'Próxima Emisión'],
-            ['label' => 'Monto Temp.', 'class' => 'text-right'],
+            ['label' => 'Monto', 'class' => 'text-right'],
             ['label' => 'Estado'],
-            ['label' => '', 'class' => 'w-36'],
+            ['label' => 'Acciones', 'class' => 'w-48'],
         ]">
-            @foreach($recurringInvoices as $rec)
+            @forelse($recurringInvoices as $rec)
                 <tr class="hover:bg-surface-50/50 transition-colors group">
                     <td class="px-4 py-3.5 font-bold text-surface-400 text-xs">#{{ str_pad($rec->id, 3, '0', STR_PAD_LEFT) }}</td>
                     <td class="px-4 py-3.5">
@@ -71,7 +82,25 @@
                                  class="font-black text-[10px]" />
                     </td>
                     <td class="px-4 py-3.5">
-                        <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div class="flex items-center gap-1"
+                            x-data="{ 
+                                deleteItem() {
+                                    $dispatch('open-modal-delete-confirm');
+                                    window.addEventListener('confirm-delete', () => {
+                                        fetch('{{ route('sales.recurring.destroy', $rec) }}', {
+                                            method: 'POST',
+                                            headers: {
+                                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                                'Content-Type': 'application/json',
+                                                'Accept': 'application/json'
+                                            },
+                                            body: JSON.stringify({ _method: 'DELETE' })
+                                        }).then(res => {
+                                            if(res.ok) window.location.reload();
+                                        });
+                                    }, { once: true });
+                                }
+                            }">
                             <a href="{{ route('sales.recurring.edit', $rec) }}" title="Editar Plantilla" class="p-1.5 rounded-lg hover:bg-blue-100 text-surface-400 hover:text-blue-600 transition-all">
                                 <x-icon name="pencil" class="w-4 h-4" />
                             </a>
@@ -81,18 +110,13 @@
                                     <x-icon name="{{ $rec->status === 'paused' ? 'play' : 'pause' }}" class="w-4 h-4" />
                                 </button>
                             </form>
-                            <form action="{{ route('sales.recurring.destroy', $rec) }}" method="POST" onsubmit="return confirm('¿Seguro que desea eliminar esta recurrencia?')">
-                                @csrf @method('DELETE')
-                                <button type="submit" title="Eliminar" class="p-1.5 rounded-lg hover:bg-red-100 text-surface-400 hover:text-red-600 transition-all">
-                                    <x-icon name="trash" class="w-4 h-4" />
-                                </button>
-                            </form>
+                            <button @click="deleteItem()" title="Eliminar" class="p-1.5 rounded-lg hover:bg-red-100 text-surface-400 hover:text-red-600 transition-all">
+                                <x-icon name="trash" class="w-4 h-4" />
+                            </button>
                         </div>
                     </td>
                 </tr>
-            @endforeach
-            
-            @if($recurringInvoices->isEmpty())
+            @empty
                 <tr>
                     <td colspan="8" class="px-4 py-20 text-center">
                         <div class="flex flex-col items-center justify-center opacity-30">
@@ -102,7 +126,11 @@
                         </div>
                     </td>
                 </tr>
-            @endif
+            @endforelse
         </x-table>
+
+        @if($recurringInvoices instanceof \Illuminate\Pagination\LengthAwarePaginator)
+            <x-pagination :paginator="$recurringInvoices" />
+        @endif
     </x-card>
 @endsection

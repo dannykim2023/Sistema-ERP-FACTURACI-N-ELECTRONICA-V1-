@@ -11,9 +11,61 @@ use Carbon\Carbon;
 
 class RecurringInvoiceController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $recurringInvoices = RecurringInvoice::with('contact')->get();
+        $perPage = (int) $request->get('per_page', 10);
+        $status = $request->get('status', '');
+        $search = $request->get('search', '');
+
+        $query = RecurringInvoice::with('contact');
+
+        if ($status) {
+            $query->where('status', $status);
+        }
+
+        if ($search) {
+            $query->whereHas('contact', function ($c) use ($search) {
+                $c->where('name', 'like', "%{$search}%")
+                  ->orWhere('document_number', 'like', "%{$search}%");
+            });
+        }
+
+        $recurringInvoices = $query->orderBy('created_at', 'desc')->paginate($perPage)->appends($request->query());
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'rows' => $recurringInvoices->map(function ($item) {
+                    $statusColor = $item->status === 'active' ? 'success' : 'warning';
+                    return [
+                        'id' => $item->id,
+                        'number' => str_pad($item->id, 4, '0', STR_PAD_LEFT),
+                        'date' => $item->start_date?->format('d/m/Y') ?? '-',
+                        'client' => $item->contact?->name ?? '-',
+                        'total' => 'S/ ' . number_format($item->total_amount ?? 0, 2),
+                        'status_badge' => ['text' => ucfirst($item->status ?? 'active'), 'color' => $statusColor],
+                        'view_url' => route('sales.recurring.show', $item),
+                        'edit_url' => route('sales.recurring.edit', $item),
+                        'delete_url' => route('sales.recurring.destroy', $item),
+                    ];
+                }),
+                'columns' => [
+                    ['key' => 'number', 'label' => 'Número', 'type' => 'text', 'class' => 'font-semibold text-primary-600'],
+                    ['key' => 'date', 'label' => 'Inicio', 'type' => 'text'],
+                    ['key' => 'client', 'label' => 'Cliente', 'type' => 'text'],
+                    ['key' => 'total', 'label' => 'Total', 'type' => 'text', 'class' => 'text-right font-semibold'],
+                    ['key' => 'status_badge', 'label' => 'Estado', 'type' => 'badge'],
+                ],
+                'meta' => [
+                    'current_page' => $recurringInvoices->currentPage(),
+                    'last_page' => $recurringInvoices->lastPage(),
+                    'per_page' => $recurringInvoices->perPage(),
+                    'total' => $recurringInvoices->total(),
+                    'from' => $recurringInvoices->firstItem(),
+                    'to' => $recurringInvoices->lastItem(),
+                ],
+            ]);
+        }
         
         $counts = [
             'active' => RecurringInvoice::where('status', 'active')->count(),
@@ -21,14 +73,14 @@ class RecurringInvoiceController extends Controller
             'monthly_total' => RecurringInvoice::where('status', 'active')->sum('total_amount'),
         ];
 
-        return view('modulos.sales.recurring.index', compact('recurringInvoices', 'counts'));
+        return view('modulos.sales.recurring.index', compact('recurringInvoices', 'counts', 'status', 'search'));
     }
 
     public function create()
     {
         $contacts = Contact::where('type', 'cliente')->get();
         $products = Product::all();
-        $number = str_pad(RecurringInvoice::count() + 1, 4, '0', STR_PAD_LEFT);
+        $number = str_pad((RecurringInvoice::max('id') ?? 0) + 1, 4, '0', STR_PAD_LEFT);
         
         return view('modulos.sales.recurring.create', compact('contacts', 'products', 'number'));
     }

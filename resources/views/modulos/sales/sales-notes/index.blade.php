@@ -48,7 +48,7 @@
                 ['label' => 'Fecha'],
                 ['label' => 'Total', 'class' => 'text-right'],
                 ['label' => 'Estado'],
-                ['label' => '', 'class' => 'w-40'],
+                ['label' => 'Acciones', 'class' => 'w-40'],
             ]">
                 @forelse($salesNotes as $note)
                     <tr class="hover:bg-surface-50/50 transition-colors group">
@@ -60,7 +60,7 @@
                             <x-badge :text="ucfirst($note->status)" :variant="$note->status === 'emitida' ? 'success' : ($note->status === 'convertida' ? 'info' : 'danger')" />
                         </td>
                         <td class="px-4 py-3.5">
-                            <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div class="flex items-center justify-end gap-1 transition-opacity">
                                 <a href="{{ route('sales.sales-notes.show', $note) }}" class="p-1.5 rounded-md hover:bg-surface-100 text-surface-400 hover:text-primary-500" title="Ver">
                                     <x-icon name="eye" class="w-4 h-4" />
                                 </a>
@@ -82,9 +82,8 @@
                 @endforelse
             </x-table>
 
-            <div class="p-4 border-t border-surface-100">
-                {{ $salesNotes->links() }}
-            </div>
+            <x-pagination :paginator="$salesNotes" />
         </x-card>
     </div>
 @endsection
+

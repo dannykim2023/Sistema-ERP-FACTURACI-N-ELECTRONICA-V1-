@@ -9,8 +9,9 @@ class Payment extends Model
 {
     protected $fillable = [
         'contact_id',
+        'number',
         'amount',
-        'payment_date',
+        'payment_date', // Retained original 'payment_date'
         'payment_method',
         'transaction_number',
         'notes',
@@ -18,6 +19,9 @@ class Payment extends Model
         'payable_type',
         'source_id',
         'source_type',
+        'payment_type',
+        'concept_type',
+        'is_reconciled',
     ];
 
     protected $casts = [

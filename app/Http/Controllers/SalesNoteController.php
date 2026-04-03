@@ -48,7 +48,7 @@ class SalesNoteController extends Controller
         $fullNumber = $validated['number'];
         $parts = explode('-', $fullNumber);
         $series = $parts[0] ?? 'NV';
-        $number = $parts[1] ?? str_pad(SalesNote::count() + 1, 8, '0', STR_PAD_LEFT);
+        $number = !empty($parts[1]) ? $parts[1] : str_pad((SalesNote::max('id') ?? 0) + 1, 8, '0', STR_PAD_LEFT);
 
         try {
             DB::beginTransaction();

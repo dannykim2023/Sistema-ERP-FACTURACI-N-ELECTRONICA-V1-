@@ -181,11 +181,11 @@
         </aside>
 
         {{-- ==================== MAIN CONTENT ==================== --}}
-        <div class="flex-1 flex flex-col min-h-screen" :class="sidebarOpen ? 'lg:ml-64' : 'lg:ml-20'">
+        <div class="flex-1 flex bg-[#F4F5FB] flex-col min-h-screen" :class="sidebarOpen ? 'lg:ml-64' : 'lg:ml-20'">
 
             {{-- Topbar --}}
             <header
-                class="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-surface-200/60 h-16 flex items-center justify-between px-4 lg:px-6">
+                class="sticky top-0 z-20 bg-white backdrop-blur-md border-b border-surface-200/60 h-16 flex items-center justify-between px-4 lg:px-6">
                 <div class="flex items-center gap-4">
                     {{-- Mobile menu button --}}
                     <button @click="mobileSidebarOpen = true"

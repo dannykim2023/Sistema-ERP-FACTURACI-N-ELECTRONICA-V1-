@@ -37,7 +37,7 @@
             type="factura" 
             :showTypeToggle="true" 
             route="{{ route('sales.invoices.index') }}" 
-            :number="$nextNumber" 
+            :number="$prefix . '-' . $nextNumber" 
             :contacts="$contacts" 
             :products="$products" 
             :initialData="$initialData"

@@ -70,7 +70,7 @@ $counts = [
             ['label' => 'Vencimiento'],
             ['label' => 'Total', 'class' => 'text-right'],
             ['label' => 'Estado'],
-            ['label' => '', 'class' => 'w-36'],
+            ['label' => 'Acciones', 'class' => 'w-48'],
         ]">
             @foreach ($quotations as $i => $quote)
                 <tr class="hover:bg-surface-50/50 transition-colors group">
@@ -82,8 +82,7 @@ $counts = [
                     <td class="px-4 py-3.5 text-right font-bold text-surface-800">S/ {{ number_format($quote->total, 2) }}</td>
                     <td class="px-4 py-3.5"><x-badge :text="ucfirst($quote->status)" :color="getQuoteStatusColor($quote->status)" /></td>
                     <td class="px-4 py-3.5">
-                        <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                            x-data="{ 
+                        <div class="flex items-center gap-1" x-data="{ 
                                 deleteItem() {
                                     $dispatch('open-modal-delete-confirm');
                                     window.addEventListener('confirm-delete', () => {
@@ -120,6 +119,6 @@ $counts = [
             @endforeach
         </x-table>
 
-        <x-pagination :total="$quotations->total()" :from="$quotations->firstItem()" :to="$quotations->lastItem()" :currentPage="$quotations->currentPage()" :lastPage="$quotations->lastPage()" />
+        <x-pagination :paginator="$quotations" />
     </x-card>
 @endsection

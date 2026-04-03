@@ -12,8 +12,16 @@ class PurchaseInvoice extends Model
     protected $fillable = [
         'contact_id',
         'number',
+        'serie',
         'issue_date',
+        'due_date',
         'total_amount',
+        'status',
+    ];
+
+    protected $casts = [
+        'issue_date' => 'date',
+        'due_date' => 'date',
     ];
 
     public function contact(): BelongsTo

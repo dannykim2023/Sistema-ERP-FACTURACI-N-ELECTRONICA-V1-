@@ -12,33 +12,95 @@ class InvoiceController extends Controller
 {
     public function index(Request $request)
     {
-        $status = $request->get('status', 'todos');
+        $perPage = (int) $request->get('per_page', 10);
+        $status = $request->get('status', '');
+        $type = $request->get('type', '');
         $search = $request->get('search', '');
+        $dateFrom = $request->get('date_from', '');
+        $dateTo = $request->get('date_to', '');
 
         $query = Invoice::with('contact');
 
-        if ($status !== 'todos') {
+        if ($status) {
             $query->where('status', $status);
+        }
+
+        if ($type) {
+            $query->where('type', $type);
         }
 
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('number', 'like', "%{$search}%")
+                  ->orWhere('series', 'like', "%{$search}%")
                   ->orWhereHas('contact', function ($c) use ($search) {
-                      $c->where('name', 'like', "%{$search}%");
+                      $c->where('name', 'like', "%{$search}%")
+                        ->orWhere('document_number', 'like', "%{$search}%");
                   });
             });
         }
 
-        $invoices = $query->orderBy('created_at', 'desc')->paginate(15);
+        if ($dateFrom) {
+            $query->whereDate('issue_date', '>=', $dateFrom);
+        }
 
-        return view('modulos.sales.invoices.index', compact('invoices', 'status', 'search'));
+        if ($dateTo) {
+            $query->whereDate('issue_date', '<=', $dateTo);
+        }
+
+        $invoices = $query->orderBy('created_at', 'desc')->paginate($perPage)->appends($request->query());
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'rows' => $invoices->map(function ($inv) {
+                    $statusColors = [
+                        'pendiente' => ['text' => 'Pendiente', 'color' => 'warning'],
+                        'pagado' => ['text' => 'Pagado', 'color' => 'success'],
+                        'anulado' => ['text' => 'Anulado', 'color' => 'danger'],
+                    ];
+                    $statusInfo = $statusColors[$inv->status] ?? ['text' => ucfirst($inv->status), 'color' => 'default'];
+                    return [
+                        'id' => $inv->id,
+                        'number' => $inv->series . '-' . str_pad($inv->number, 8, '0', STR_PAD_LEFT),
+                        'type' => $inv->type === 'factura' ? 'Factura' : 'Boleta',
+                        'date' => $inv->issue_date ? \Carbon\Carbon::parse($inv->issue_date)->format('d/m/Y') : '-',
+                        'client' => $inv->contact?->name ?? '-',
+                        'total' => 'S/ ' . number_format($inv->total_amount, 2),
+                        'status_badge' => $statusInfo,
+                        'view_url' => route('sales.invoices.show', $inv),
+                        'edit_url' => route('sales.invoices.edit', $inv),
+                        'delete_url' => route('sales.invoices.destroy', $inv),
+                    ];
+                }),
+                'columns' => [
+                    ['key' => 'number', 'label' => 'Número', 'type' => 'text', 'class' => 'font-semibold text-primary-600'],
+                    ['key' => 'type', 'label' => 'Tipo', 'type' => 'text'],
+                    ['key' => 'date', 'label' => 'Fecha', 'type' => 'text'],
+                    ['key' => 'client', 'label' => 'Cliente', 'type' => 'text'],
+                    ['key' => 'total', 'label' => 'Total', 'type' => 'text', 'class' => 'text-right font-semibold'],
+                    ['key' => 'status_badge', 'label' => 'Estado', 'type' => 'badge'],
+                ],
+                'meta' => [
+                    'current_page' => $invoices->currentPage(),
+                    'last_page' => $invoices->lastPage(),
+                    'per_page' => $invoices->perPage(),
+                    'total' => $invoices->total(),
+                    'from' => $invoices->firstItem(),
+                    'to' => $invoices->lastItem(),
+                ],
+            ]);
+        }
+
+        return view('modulos.sales.invoices.index', compact('invoices', 'status', 'type', 'search', 'dateFrom', 'dateTo'));
     }
 
     public function create(Request $request)
     {
-        $lastInvoice = Invoice::where('type', 'factura')->orderBy('id', 'desc')->first();
-        $nextNumber = $lastInvoice ? str_pad($lastInvoice->id + 1, 8, '0', STR_PAD_LEFT) : '00000001';
+        $type = $request->query('type', 'factura');
+        $prefix = $type === 'boleta' ? 'B001' : 'F001';
+        $count = Invoice::where('type', $type)->max('id') ?? 0;
+        $nextNumber = str_pad($count + 1, 5, '0', STR_PAD_LEFT);
         
         $contacts = Contact::where('type', 'cliente')->orderBy('name')->get();
         $products = Product::orderBy('name')->get();
@@ -49,7 +111,7 @@ class InvoiceController extends Controller
             $linkedSalesNote = \App\Models\SalesNote::with(['contact', 'items.product'])->find($salesNoteId);
         }
 
-        return view('modulos.sales.invoices.create', compact('nextNumber', 'contacts', 'products', 'linkedSalesNote'));
+        return view('modulos.sales.invoices.create', compact('nextNumber', 'contacts', 'products', 'linkedSalesNote', 'type', 'prefix'));
     }
 
     public function store(Request $request)
@@ -61,7 +123,8 @@ class InvoiceController extends Controller
             'number' => 'required|string', // Aquí viene Serie-Número ej: F001-00000001
             'issue_date' => 'required|date',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.product_id' => 'nullable|exists:products,id',
+            'items.*.name' => 'nullable|string',
             'items.*.quantity' => 'required|numeric|min:0.01',
             'items.*.unit_price' => 'required|numeric|min:0',
         ]);
@@ -70,7 +133,7 @@ class InvoiceController extends Controller
         $fullNumber = $validated['number'];
         $parts = explode('-', $fullNumber);
         $series = $parts[0] ?? ($validated['type'] == 'factura' ? 'F001' : 'B001');
-        $number = $parts[1] ?? str_pad(Invoice::where('type', $validated['type'])->count() + 1, 8, '0', STR_PAD_LEFT);
+        $number = !empty($parts[1]) ? $parts[1] : str_pad((Invoice::max('id') ?? 0) + 1, 5, '0', STR_PAD_LEFT);
 
         $total_igv = 0;
         $total_amount = 0;
@@ -136,12 +199,25 @@ class InvoiceController extends Controller
             }
         }
 
+        $msg = ucfirst($invoice->type) . ' ' . $invoice->series . '-' . $invoice->number . ' registrada correctamente';
+        
         if ($request->expectsJson()) {
-            session()->flash('success', ucfirst($invoice->type) . ' ' . $invoice->series . '-' . $invoice->number . ' registrada correctamente');
-            return response()->json(['success' => true, 'redirect' => route('sales.invoices.index')]);
+            $redirect = route('sales.invoices.index');
+            if ($request->action === 'save_and_create') {
+                $redirect = route('sales.invoices.create');
+            }
+            return response()->json([
+                'success' => true, 
+                'message' => $msg,
+                'redirect' => $redirect
+            ]);
         }
 
-        return redirect()->route('sales.invoices.index')->with('success', 'Comprobante registrado correctamente');
+        if ($request->action === 'save_and_create') {
+            return redirect()->route('sales.invoices.create')->with('success', $msg);
+        }
+
+        return redirect()->route('sales.invoices.index')->with('success', $msg);
     }
 
     public function show(Invoice $invoice)
@@ -167,7 +243,8 @@ class InvoiceController extends Controller
             'type' => 'required|in:factura,boleta',
             'issue_date' => 'required|date',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.product_id' => 'nullable|exists:products,id',
+            'items.*.name' => 'nullable|string',
             'items.*.quantity' => 'required|numeric|min:0.01',
             'items.*.unit_price' => 'required|numeric|min:0',
         ]);

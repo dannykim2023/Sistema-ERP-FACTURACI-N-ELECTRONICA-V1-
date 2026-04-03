@@ -11,10 +11,87 @@ use Illuminate\Support\Facades\DB;
 
 class DispatchGuideController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $guides = DispatchGuide::with('contact')->orderBy('created_at', 'desc')->get();
-        return view('modulos.sales.dispatch-guides.index', compact('guides'));
+        $perPage = (int) $request->get('per_page', 10);
+        $search = $request->get('search', '');
+        $status = $request->get('status', '');
+        $dateFrom = $request->get('date_from', '');
+        $dateTo = $request->get('date_to', '');
+
+        $query = DispatchGuide::with('contact');
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('series', 'like', "%{$search}%")
+                  ->orWhere('number', 'like', "%{$search}%")
+                  ->orWhereHas('contact', function ($c) use ($search) {
+                      $c->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        if ($status) {
+            $query->where('status', $status);
+        }
+
+        if ($dateFrom) {
+            $query->whereDate('issue_date', '>=', $dateFrom);
+        }
+
+        if ($dateTo) {
+            $query->whereDate('issue_date', '<=', $dateTo);
+        }
+
+        $guides = $query->orderBy('created_at', 'desc')->paginate($perPage)->appends($request->query());
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'rows' => $guides->map(function ($item) {
+                    $statusColor = match($item->status) {
+                        'accepted' => 'success',
+                        'anulada' => 'danger',
+                        default => 'warning'
+                    };
+                    return [
+                        'id' => $item->id,
+                        'number' => ($item->series ?? 'T001') . '-' . str_pad($item->number ?? $item->id, 5, '0', STR_PAD_LEFT),
+                        'date' => $item->issue_date?->format('d/m/Y') ?? '-',
+                        'client' => $item->contact?->name ?? '-',
+                        'total' => '-',
+                        'status_badge' => ['text' => ucfirst($item->status ?? 'pending'), 'color' => $statusColor],
+                        'view_url' => route('sales.dispatch-guides.show', $item),
+                        'edit_url' => null,
+                        'delete_url' => route('sales.dispatch-guides.destroy', $item),
+                    ];
+                }),
+                'columns' => [
+                    ['key' => 'number', 'label' => 'Número', 'type' => 'text', 'class' => 'font-semibold text-primary-600'],
+                    ['key' => 'date', 'label' => 'Fecha', 'type' => 'text'],
+                    ['key' => 'client', 'label' => 'Cliente', 'type' => 'text'],
+                    ['key' => 'total', 'label' => 'Total', 'type' => 'text', 'class' => 'text-right'],
+                    ['key' => 'status_badge', 'label' => 'Estado', 'type' => 'badge'],
+                ],
+                'meta' => [
+                    'current_page' => $guides->currentPage(),
+                    'last_page' => $guides->lastPage(),
+                    'per_page' => $guides->perPage(),
+                    'total' => $guides->total(),
+                    'from' => $guides->firstItem(),
+                    'to' => $guides->lastItem(),
+                ],
+            ]);
+        }
+
+        $counts = [
+            'total' => DispatchGuide::count(),
+            'accepted' => DispatchGuide::where('status', 'accepted')->count(),
+            'pending' => DispatchGuide::where('status', 'pending')->count(),
+            'anulada' => DispatchGuide::where('status', 'anulada')->count(),
+        ];
+
+        return view('modulos.sales.dispatch-guides.index', compact('guides', 'counts', 'search', 'status', 'dateFrom', 'dateTo'));
     }
 
     public function create(Request $request)
@@ -30,16 +107,15 @@ class DispatchGuideController extends Controller
         $products = Product::all();
 
         // Calcular siguiente número
-        $lastGuide = DispatchGuide::where('series', 'T001')->orderBy('number', 'desc')->first();
-        $nextNumber = $lastGuide ? $lastGuide->number + 1 : 1;
-        $nextNumberFormatted = str_pad($nextNumber, 8, '0', STR_PAD_LEFT);
+        $count = DispatchGuide::count();
+        $nextNumber = str_pad($count + 1, 5, '0', STR_PAD_LEFT);
 
         return view('modulos.sales.dispatch-guides.create', compact(
             'invoices', 
             'contacts', 
             'products', 
             'selectedInvoice', 
-            'nextNumberFormatted'
+            'nextNumber'
         ));
     }
 
@@ -61,14 +137,13 @@ class DispatchGuideController extends Controller
         try {
             DB::beginTransaction();
 
-            $lastGuide = DispatchGuide::where('series', 'T001')->orderBy('number', 'desc')->first();
-            $nextNumber = $lastGuide ? $lastGuide->number + 1 : 1;
+            $nextNumber = (DispatchGuide::max('id') ?? 0) + 1;
 
             $guide = DispatchGuide::create([
                 'invoice_id' => $request->invoice_id,
                 'contact_id' => $request->contact_id,
                 'series' => 'T001',
-                'number' => $nextNumber,
+                'number' => (int) $nextNumber,
                 'issue_date' => $request->issue_date,
                 'transfer_start_date' => $request->transfer_start_date,
                 'reason_code' => $request->reason_code,
